@@ -17,7 +17,7 @@ const projects = [
     year: "2025",
     description: "A web app where users can shuffle a standard deck of 52 playing cards, customize it by swapping cards, and save their unique combination. if another user's deck matches partially or completely, it gets recorded on a shared leaderboard.",
     gif: "/assets/randomdeck.gif",
-    link: "https://www.randomdeckpermutation.xyz/",
+    link: "https://www.randomdeckpermutation.site/",
     icons: [<SiReact />, <SiJavascript />, <SiCss3 />, <SiNodedotjs />, <SiMongodb />, <SiVercel />, <SiRender />]
   },
   {

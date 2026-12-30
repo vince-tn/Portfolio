@@ -121,7 +121,7 @@ export async function POST(request) {
         messages: [{ role: 'system', content: system + describe(body.page) }, ...earlier, { role: 'user', content: message }],
         response_format: format,
         reasoning: { effort: 'low', exclude: true },
-        provider: { require_parameters: true },
+        provider: { require_parameters: true, data_collection: 'deny' },
         max_tokens: 1800
       }),
       signal: AbortSignal.timeout(20000)

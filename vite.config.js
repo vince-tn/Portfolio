@@ -1,5 +1,8 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { defineConfig, loadEnv } from 'vite'
+import { parseEnv } from 'node:util'
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const serve = (load) => async (req, res) => {
@@ -22,11 +25,11 @@ const api = {
     server.middlewares.use('/api/ask', serve(() => server.ssrLoadModule('/api/ask.js')))
   },
   configurePreviewServer(server) {
-    server.middlewares.use('/api/ask', serve(() => import(pathToFileURL('api/ask.js'))))
+    server.middlewares.use('/api/ask', serve(() => import(pathToFileURL(join(import.meta.dirname, 'api/ask.js')))))
   }
 }
 
-export default defineConfig(({ mode }) => {
-  Object.assign(process.env, loadEnv(mode, process.cwd(), 'OPENROUTER'))
-  return { plugins: [react(), api] }
-})
+const keys = join(import.meta.dirname, '.env.local')
+if (existsSync(keys)) Object.assign(process.env, parseEnv(readFileSync(keys, 'utf8')))
+
+export default defineConfig({ plugins: [react(), api] })

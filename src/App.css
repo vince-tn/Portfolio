@@ -5,40 +5,50 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Martian Mono';
+  src: url('/fonts/martian-mono.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
+  font-display: block;
+}
+
 @property --paper {
   syntax: '<color>';
   inherits: true;
-  initial-value: #e3e6ee;
+  initial-value: #020504;
 }
 
 @property --ink {
   syntax: '<color>';
   inherits: true;
-  initial-value: #0d0b26;
+  initial-value: #f3fff8;
 }
 
 :root {
-  --paper: #e3e6ee;
-  --ink: #0d0b26;
-  --soft: #55566f;
-  --field: #f2f4f9;
-  --accent: #2436c9;
+  --paper: #020504;
+  --ink: #f3fff8;
+  --soft: #9dbbab;
+  --field: #0c1813;
+  --accent: #46f594;
+  --mono: 'Martian Mono', 'Cascadia Mono', Consolas, monospace;
   --air: 1;
   --edge: calc(clamp(20px, 4vw, 72px) * var(--air));
-  --head: 72px;
+  --head: 4.5rem;
+  --text: 1;
   --foot: clamp(28px, 7dvh, 72px);
-  font-size: 100%;
+  font-size: calc(max(100%, min(0.83vw, 1.4dvh)) * var(--text));
   transition:
-    --paper 0.7s,
-    --ink 0.7s;
+    --paper 0.5s,
+    --ink 0.5s;
 }
 
 :root[data-text='small'] {
-  font-size: 87.5%;
+  --text: 0.875;
 }
 
 :root[data-text='large'] {
-  font-size: 118%;
+  --text: 1.18;
 }
 
 :root[data-spacing='tight'] {
@@ -73,21 +83,29 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.sand {
+.backdrop {
   position: fixed;
   inset: 0;
   height: 100dvh;
   pointer-events: none;
 }
 
-.sand > div {
+.backdrop > div {
   height: 100%;
 }
 
-.sand canvas {
+.backdrop canvas {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.page {
+  opacity: 0;
+}
+
+.page.is-ready {
+  opacity: 1;
 }
 
 .deck {
@@ -106,6 +124,7 @@ body {
   visibility: hidden;
   scrollbar-width: none;
   overscroll-behavior: contain;
+  clip-path: inset(calc(var(--head) - 10px) 0 0);
   transition:
     opacity 0.18s,
     visibility 0s 0.18s;
@@ -124,15 +143,18 @@ body {
 }
 
 h1,
-h2 {
+h2,
+h3 {
+  font-family: var(--mono);
   font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 1.02;
+  font-stretch: 85%;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
   text-wrap: balance;
 }
 
 h2 {
-  font-size: clamp(2.1rem, min(4.4vw, 8dvh), 4.6rem);
+  font-size: clamp(1.9rem, min(3.4vw, 7dvh), 3.6rem);
 }
 
 p {
@@ -172,6 +194,35 @@ button {
   color: var(--paper);
 }
 
+.only-read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.unwritten {
+  visibility: hidden;
+}
+
+.cursor {
+  display: inline-block;
+  width: 0.56em;
+  height: 0.98em;
+  margin: 0 -0.62em 0 0.06em;
+  background: var(--accent);
+  vertical-align: -0.14em;
+  animation: blink 1.06s steps(1) infinite;
+}
+
+@keyframes blink {
+  56% {
+    opacity: 0;
+  }
+}
+
 .icon {
   display: block;
   flex: none;
@@ -201,7 +252,8 @@ button {
   padding: 0.5em 1em;
   background: var(--ink);
   color: var(--paper);
-  font-size: 0.9375rem;
+  font: 500 0.8125rem / 1.4 var(--mono);
+  font-stretch: 80%;
   translate: -50%;
 }
 
@@ -210,6 +262,10 @@ button {
   .screen,
   .screen.is-active {
     transition: none;
+  }
+
+  .cursor {
+    animation: none;
   }
 }
 

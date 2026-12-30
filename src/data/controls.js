@@ -1,10 +1,10 @@
-import { papers, sands } from './colours.js';
+import { codes, papers } from './colours.js';
 
 export const sections = ['work', 'about', 'skills', 'contact'];
 
 export const defaults = {
-  background: 'lavender',
-  sand: 'spectral',
+  background: 'space',
+  colour: 'matrix',
   art: 'right',
   size: 'normal',
   text: 'normal',
@@ -16,7 +16,7 @@ export const defaults = {
 
 export const choices = {
   background: Object.keys(papers),
-  sand: Object.keys(sands),
+  colour: Object.keys(codes),
   art: ['left', 'center', 'right'],
   size: ['small', 'normal', 'large'],
   text: ['small', 'normal', 'large'],

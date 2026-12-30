@@ -20,10 +20,10 @@ const article = (name) => (/^(jeans|glasses|sunglasses|skis|swords|scissors|chai
 const title = { work: 'Work', about: 'About', skills: 'Skills', contact: 'Contact', top: 'the start' };
 
 const place = (text) =>
-  ({ work: 'work', projects: 'work', project: 'work', about: 'about', 'about me': 'about', skills: 'skills', skill: 'skills', stack: 'skills', experience: 'skills', contact: 'contact', 'contact me': 'contact', top: 'top', home: 'top', start: 'top', beginning: 'top' })[text];
+  ({ work: 'work', projects: 'work', project: 'work', about: 'about', 'about me': 'about', skills: 'skills', skill: 'skills', stack: 'skills', experience: 'about', education: 'about', contact: 'contact', 'contact me': 'contact', top: 'top', home: 'top', start: 'top', beginning: 'top' })[text];
 
-const paint = (text) => ({ grey: 'white', gray: 'white', purple: 'lavender', default: 'lavender', beige: 'sand', cream: 'sand', black: 'dark', night: 'dark', light: 'lavender' })[text] || text;
-const dust = (text) => ({ orange: 'spectral', default: 'spectral', original: 'spectral', yellow: 'gold', golden: 'gold', brown: 'gold', violet: 'purple', grey: 'black', gray: 'black' })[text] || text;
+const paint = (text) => ({ grey: 'white', gray: 'white', purple: 'lavender', default: 'space', original: 'space', sand: 'beige', cream: 'beige', black: 'space', dark: 'space', night: 'space', light: 'white' })[text] || text;
+const dye = (text) => ({ green: 'matrix', default: 'matrix', original: 'matrix', yellow: 'gold', golden: 'gold', orange: 'gold', violet: 'purple', grey: 'white', gray: 'white' })[text] || text;
 
 export function understand(raw) {
   const plain = raw
@@ -48,26 +48,26 @@ export function understand(raw) {
     return done(`It says “${m[1]}”.`, { do: 'write', value: m[1] });
   }
   if (/\b(dark|night)( ?mode| theme)?$/.test(plain) && plain.split(' ').length <= 6) {
-    return done('The page is dark.', { do: 'background', value: 'dark' });
+    return done('The page is dark.', { do: 'background', value: 'space' });
   }
-  if (/\b(light|day) ?(mode|theme)$/.test(plain)) return done('The page is light.', { do: 'background', value: 'lavender' });
+  if (/\b(light|day) ?(mode|theme)$/.test(plain)) return done('The page is light.', { do: 'background', value: 'white' });
   if ((m = plain.match(/^(?:make|turn|change|set|paint)?\s*(?:the |your )?(?:background|page|site|website|paper)(?: colou?r)?(?: to be| to| into)? (\w+)$/)) || (m = plain.match(/^(\w+) (?:background|page)$/))) {
     const value = paint(m[1]);
-    if (choices.background.includes(value)) return done(`The background is ${value}.`, { do: 'background', value });
+    if (choices.background.includes(value)) return done(value === 'space' ? 'The page is dark.' : `The background is ${value}.`, { do: 'background', value });
   }
-  if ((m = plain.match(/^(?:make|turn|change|set|paint)?\s*(?:the |your )?(?:sand|grains?|particles|logo)(?: colou?r)?(?: to be| to| into)? (\w+)$/)) || (m = plain.match(/^(\w+) sand$/))) {
-    const value = dust(m[1]);
-    if (choices.sand.includes(value)) return done(value === 'spectral' ? 'The sand is back to its own colours.' : `The sand is ${value}.`, { do: 'sand', value });
+  if ((m = plain.match(/^(?:make|turn|change|set|paint)?\s*(?:the |your )?(?:code|characters|binary|numbers|digits|sand|particles|logo)(?: colou?r)?(?: to be| to| into)? (\w+)$/)) || (m = plain.match(/^(\w+) (?:code|characters|binary|numbers|sand)$/))) {
+    const value = dye(m[1]);
+    if (choices.colour.includes(value)) return done(`The code is ${value === 'matrix' ? 'green' : value}.`, { do: 'colour', value });
   }
   if ((m = plain.match(/^(?:make |set )?(?:the |all )?(?:text|font|words|letters)(?: size)? (?:to be |to )?(bigger|larger|large|big|huge|smaller|small|normal)$/)) || (m = plain.match(/^(bigger|larger|large|smaller|small|normal) (?:text|font)$/))) {
     const value = /^(big|lar|hug)/.test(m[1]) ? 'large' : m[1].startsWith('small') ? 'small' : 'normal';
     return done(`The text is ${value === 'normal' ? 'normal size' : value}.`, { do: 'text', value });
   }
-  if ((m = plain.match(/^(?:make )?(?:it|the (?:logo|sand|art|shape))(?: (?:a )?(?:lot|bit|little))? (bigger|larger|large|smaller|small)$/)) || (m = plain.match(/^(bigger|larger|smaller)$/))) {
+  if ((m = plain.match(/^(?:make )?(?:it|the (?:logo|code|art|shape))(?: (?:a )?(?:lot|bit|little))? (bigger|larger|large|smaller|small)$/)) || (m = plain.match(/^(bigger|larger|smaller)$/))) {
     const value = m[1].startsWith('small') ? 'small' : 'large';
     return done(`It’s ${value === 'small' ? 'smaller' : 'larger'}.`, { do: 'size', value });
   }
-  if ((m = plain.match(/^(?:move|put|place|shift)?\s*(?:the |your )?(it|logo|sand|art|shape|name|text)(?: (?:to|on|in|at))?(?: the)? (left|right|cent(?:er|re)|middle)(?: side)?$/))) {
+  if ((m = plain.match(/^(?:move|put|place|shift)?\s*(?:the |your )?(it|logo|code|art|shape|name|text)(?: (?:to|on|in|at))?(?: the)? (left|right|cent(?:er|re)|middle)(?: side)?$/))) {
     const side = /^(cent|mid)/.test(m[2]) ? 'center' : m[2];
     const value = /name|text/.test(m[1]) && side !== 'center' ? (side === 'left' ? 'right' : 'left') : side;
     return done(`Moved to the ${side === 'center' ? 'middle' : side}.`, { do: 'art', value });
@@ -77,24 +77,29 @@ export function understand(raw) {
     const value = place(m[1]);
     if (sections.includes(value)) return done(`${title[value]} comes first now.`, { do: 'order', value });
   }
-  if ((m = plain.match(/^(hide|remove|show|bring back)(?: the| your)? ([a-z ]+?)(?: section| page)?$/))) {
+  if ((m = plain.match(/^(hide|remove|show|bring back)(?: the| your| my)? ([a-z ]+?)(?: section| page)?$/))) {
     const value = place(m[2]);
     const hide = /hide|remove/.test(m[1]);
     if (sections.includes(value)) {
       return hide ? done(`${title[value]} is hidden.`, { do: 'hide', value }) : done(`Here’s ${title[value]}.`, { do: 'show', value }, { do: 'go', value });
     }
   }
-  if ((m = plain.match(/^(?:go to|open|take me to|show me|see)(?: the| your)? ([a-z ]+?)(?: section| page)?$/))) {
+  if ((m = plain.match(/^(?:go to|open|take me to|show me|see)(?: the| your| my)? ([a-z ]+?)(?: section| page)?$/))) {
     const value = place(m[1]);
     if (places.includes(value)) return done(`Here’s ${title[value]}.`, { do: 'go', value });
   }
   if (/^(hire|contact|email|message|call) (me|you|him|them|paul)$/.test(plain)) return done('Here’s Contact.', { do: 'go', value: 'contact' });
-  if (choices.sand.includes(plain) && !shapes[plain]) return done(`The sand is ${plain}.`, { do: 'sand', value: plain });
+  const tint = plain.replace(/^(?:make|turn|paint|change) it (?:to )?/, '');
+  if ((choices.colour.includes(dye(tint)) || tint === 'green') && !shapes[tint]) {
+    const value = dye(tint);
+    return done(`The code is ${value === 'matrix' ? 'green' : value}.`, { do: 'colour', value });
+  }
+  if (/^(?:bring back|show|go back to|use)(?: me)? (?:the|your|his) logo(?: again)?$/.test(plain)) return done('The logo is back.', { do: 'shape', value: 'logo' });
   const wanted = plain
-    .replace(/^(?:make|draw|build|form|create|show|bring back|shape|become|be|give|turn|morph|change)\b(?: me)?(?: (?:it|this|that|the sand|the logo))?(?: (?:in|into|to|like|be))*\s*/, '')
+    .replace(/^(?:make|draw|build|form|create|show|bring back|shape|become|be|give|turn|morph|change)\b(?: me)?(?: (?:it|this|that|the code|the logo))?(?: (?:in|into|to|like|be))*\s*/, '')
     .replace(/^(?:a picture of |picture of )/, '')
     .replace(/^(?:a|an|the|some|your)\s+/, '')
-    .replace(/ (?:out of sand|in sand|with sand|shape)$/, '');
+    .replace(/ (?:out of code|in code|with code|in binary|shape)$/, '');
   const shape = wanted && object(wanted);
   if (shape) return done(shape === 'logo' ? 'The logo is back.' : `Here’s ${article(shape)}${shape}.`, { do: 'shape', value: shape });
   return null;
@@ -104,7 +109,7 @@ export function guess(raw) {
   const words = raw.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
   const asking = /\?\s*$/.test(raw) || /^(who|what|when|where|why|how|which|is|are|does|do|did|can|could|tell|has|have)$/.test(words[0] || '');
   if (asking || /^(change|delete|remove|add|hide|move|set|put)$/.test(words[0] || '')) return null;
-  const colour = words.find((word) => choices.sand.includes(word) || choices.background.includes(word));
+  const colour = words.find((word) => choices.colour.includes(word) || choices.background.includes(word));
   if (/^(make|draw|build|form|create|show|turn|a|an)$/.test(words[0]) || words.length <= 3) {
     const name = [...words].reverse().map((word) => (word.length > 2 && !['make', 'draw', 'the', 'and', 'you', 'page', 'site'].includes(word) ? object(word) : null)).find(Boolean);
     if (name && !colour && words.length <= 8) return { reply: `Here’s ${article(name)}${name}.`, actions: [{ do: 'shape', value: name }] };

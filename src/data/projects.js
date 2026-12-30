@@ -1,31 +1,46 @@
 export const featured = [
   {
+    id: 'account',
+    name: 'CovaU My Account',
+    logo: 'covau',
+    text: 'Customer portal for an Australian energy retailer. Customers see invoices, pay bills and check their usage. I built it.',
+    stack: ['WordPress', 'Next.js'],
+    links: [['Visit site', 'https://myaccount.covau.com.au']]
+  },
+  {
     id: 'covau',
-    name: 'CovaU',
-    logo: true,
-    shot: true,
-    text: 'Energy retailer in Australia. I built the My Account customer portal, manage the main website and help with the signup page.',
+    name: 'CovaU website',
+    logo: 'covau',
+    text: 'I manage the main CovaU site, where homes and businesses compare energy plans, and help with the signup page.',
     stack: ['WordPress', 'Next.js'],
     links: [
-      ['My Account', 'https://myaccount.covau.com.au'],
-      ['Website', 'https://www.covau.com.au'],
+      ['Visit site', 'https://www.covau.com.au'],
       ['Signup page', 'https://signup.covau.com.au']
     ]
   },
   {
-    id: 'dunewood',
-    name: 'DuneWood Adventures',
-    logo: true,
-    shot: true,
-    text: 'Website for a desert safari and city tour company in Dubai, with packages, reviews and online booking.',
-    stack: ['JavaScript', 'Node.js', 'Vercel'],
-    links: [['Visit site', 'https://www.dunewoodtours.com']]
+    id: 'ssi',
+    name: 'SSI',
+    logo: 'ssi',
+    text: 'Website for SixSeven Intelligence Corp, an automation, SaaS and consulting company.',
+    stack: ['WordPress'],
+    links: [['Visit site', 'https://project67.ai']]
+  },
+  {
+    id: 'helpdesk',
+    name: 'Universal Helpdesk',
+    logo: 'helpdesk',
+    text: 'Internal helpdesk that reads a ticket with a local AI model, routes it to the right team and drafts the reply. Team project.',
+    stack: ['PHP', 'CodeIgniter', 'MySQL', 'n8n', 'Ollama', 'Docker'],
+    links: [
+      ['Visit site', 'https://servicedesk.taildc3340.ts.net'],
+      ['View code', 'https://github.com/vince-tn/Universal-Helpdesk']
+    ]
   },
   {
     id: 'mk4',
     name: 'MK4 Auto Care',
-    logo: true,
-    shot: true,
+    logo: 'mk4',
     text: 'Point of sale for a car wash. It records every job and works out commissions, bonuses and weekly payslips. Team project.',
     stack: ['React', 'Supabase', 'PostgreSQL', 'GitHub Actions'],
     links: [
@@ -34,27 +49,33 @@ export const featured = [
     ]
   },
   {
-    id: 'helpdesk',
-    name: 'Universal Helpdesk',
-    shape: 'phone',
-    text: 'Internal helpdesk that reads a ticket with a local AI model, routes it to the right team and drafts the reply. Team project.',
-    stack: ['PHP', 'CodeIgniter', 'MySQL', 'n8n', 'Ollama', 'Docker'],
-    links: [['View code', 'https://github.com/vince-tn/Universal-Helpdesk']]
+    id: 'dunewood',
+    name: 'DuneWood Adventures',
+    logo: 'dunewood',
+    text: 'Website for a desert safari and city tour company in Dubai, with packages, reviews and online booking.',
+    stack: ['JavaScript', 'Node.js', 'Vercel'],
+    links: [['Visit site', 'https://www.dunewoodtours.com']]
   },
   {
     id: 'tempura',
     name: 'Tokyo Tempura',
-    logo: true,
-    shot: true,
+    logo: 'tempura',
     text: 'Franchise website for a Filipino tempura brand, from the menu to the franchise application.',
     stack: ['HTML', 'CSS', 'JavaScript'],
     links: [['Visit site', 'https://www.tokyotempura.com']]
   },
   {
+    id: 'kimberly',
+    name: 'Kimberly Glazing',
+    logo: 'kimberly',
+    text: 'Website for a glass and aluminum supplier, with its services, brands, past work and quote requests.',
+    stack: ['JavaScript', 'Vercel'],
+    links: [['Visit site', 'https://kimberlyglazing.vercel.app']]
+  },
+  {
     id: 'deck',
     name: 'Random Deck Permutation',
-    logo: true,
-    shot: true,
+    logo: 'deck',
     text: 'Shuffle a deck of 52 cards, save it, and see how close it comes to every other deck anyone has saved.',
     stack: ['React', 'Node.js', 'Express', 'MongoDB'],
     links: [
@@ -65,8 +86,7 @@ export const featured = [
   {
     id: 'keystroke',
     name: 'Keystroke Efficiency Test',
-    logo: true,
-    shot: true,
+    logo: 'keystroke',
     text: 'Forty-five code editing challenges. Reach the target in as few keystrokes as you can.',
     stack: ['JavaScript', 'HTML', 'CSS'],
     links: [
@@ -77,11 +97,9 @@ export const featured = [
 ];
 
 export const others = [
-  { name: 'Kimberly Glazing', year: 2026, text: 'Glass and aluminum supplier', logo: 'kimberly', url: 'https://kimberlyglazing.vercel.app' },
-  { name: 'Sakai Taksi', year: 2026, text: 'Taxi app concept', logo: 'sakai', url: 'https://sakai-taksi.vercel.app' },
-  { name: '67', year: 2026, text: 'Automation consultancy concept', icon: 'network', url: 'https://project-67-draft.vercel.app' },
-  { name: 'Bee Monitoring System', year: 2024, text: 'Infrared hive counter on Arduino', icon: 'arduino', url: 'https://github.com/vince-tn/Bee-Monitoring-System' },
-  { name: 'Bee Activity Machine Learning', year: 2024, text: 'XGBoost, Random Forest and MLP compared', icon: 'scikitlearn', url: 'https://github.com/vince-tn/Bee-Activity-Machine-Learning' },
-  { name: 'SLI Meeting Reservation', year: 2023, text: 'Room booking on Google Apps Script', icon: 'googleappsscript', url: 'https://sites.google.com/sydenhamlab.com/sli-omrr' },
-  { name: 'Element Search Utility', year: 2022, text: 'Searchable periodic table in Python', icon: 'python', url: 'https://github.com/vince-tn/Element-Dictionary' }
+  { name: 'Sakai Taksi', year: 2026, text: 'Taxi app concept', url: 'https://sakai-taksi.vercel.app' },
+  { name: 'Bee Monitoring System', year: 2024, text: 'Infrared hive counter on Arduino', url: 'https://github.com/vince-tn/Bee-Monitoring-System' },
+  { name: 'Bee Activity Machine Learning', year: 2024, text: 'XGBoost, Random Forest and MLP compared', url: 'https://github.com/vince-tn/Bee-Activity-Machine-Learning' },
+  { name: 'SLI Meeting Reservation', year: 2023, text: 'Room booking on Google Apps Script', url: 'https://sites.google.com/sydenhamlab.com/sli-omrr' },
+  { name: 'Element Search Utility', year: 2022, text: 'Searchable periodic table in Python', url: 'https://github.com/vince-tn/Element-Dictionary' }
 ];

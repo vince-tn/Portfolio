@@ -1,72 +1,162 @@
 .ask {
   position: relative;
-  margin-top: clamp(16px, 3dvh, 28px);
+  margin-top: clamp(18px, 3.4dvh, 34px);
+  font-family: var(--mono);
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.ask.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.4s;
+}
+
+.talk {
+  max-height: 34dvh;
+  overflow-y: auto;
+  font-size: 0.94em;
+  line-height: 1.5;
+  scrollbar-width: none;
+}
+
+.talk:not(:empty) {
+  margin-bottom: 1.1em;
+}
+
+.said {
+  color: var(--soft);
+}
+
+.said::before {
+  content: '> ';
+}
+
+.reply small {
+  display: block;
+  margin-top: 0.4em;
+  color: var(--soft);
+  font-size: 0.82em;
 }
 
 .ask form {
   display: flex;
-  background: var(--field);
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--field) 82%, transparent);
 }
 
 .ask form:focus-within {
-  outline: 2px solid var(--accent);
+  border-color: var(--accent);
 }
 
-.ask input {
+.lens {
+  flex: none;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 1em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, #ffd9c9 0 12%, #ff3b24 34%, #7d0a05 78%);
+  box-shadow: 0 0 0.7em #ff2a1480;
+}
+
+.lens.is-busy {
+  animation: watch 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes watch {
+  to {
+    box-shadow: 0 0 1.5em 0.25em #ff2a14;
+    scale: 1.25;
+  }
+}
+
+.line {
+  position: relative;
   flex: 1;
   min-width: 0;
-  padding: 0.8em 0 0.8em 0.95em;
+  overflow: hidden;
+  font-size: max(16px, 0.94em);
+  cursor: text;
+}
+
+.line input {
+  display: block;
+  width: 100%;
+  padding: 0.95em 0.9em;
   border: 0;
   border-radius: 0;
   outline: 0;
   background: none;
   color: inherit;
   font: inherit;
-  font-size: max(16px, 1em);
+  font-stretch: inherit;
+  letter-spacing: 0;
+  caret-color: transparent;
 }
 
-.ask input::placeholder {
+.line .hint {
+  position: absolute;
+  top: 0;
+  left: 0.9em;
   color: var(--soft);
-  opacity: 1;
+  line-height: 3.35em;
+  letter-spacing: 0;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.line .cursor {
+  position: absolute;
+  top: 50%;
+  left: calc(0.9em + var(--at) * 1ch - var(--slide));
+  width: 1ch;
+  height: 1.25em;
+  margin: -0.625em 0 0 1px;
+  letter-spacing: 0;
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+
+[data-paper='light'] .line .cursor {
+  mix-blend-mode: normal;
+  opacity: 0.75;
 }
 
 .ask form button {
-  min-width: 4.6em;
-  padding: 0 1.1em;
-  background: var(--ink);
+  align-self: stretch;
+  min-width: 5em;
+  padding: 0 1.2em;
+  background: var(--accent);
   color: var(--paper);
-  font-weight: 500;
+  font-weight: 600;
+  font-stretch: inherit;
+  letter-spacing: inherit;
 }
 
 .ask form button:hover {
-  background: var(--accent);
-}
-
-.reply:not(:empty) {
-  max-height: 30dvh;
-  margin-bottom: 0.9em;
-  overflow-y: auto;
-  text-wrap: pretty;
+  background: var(--ink);
 }
 
 .reset {
   position: absolute;
   top: 100%;
   left: 0;
-  padding: 0.35em 0;
-  font-size: 0.9375rem;
+  padding: 0.5em 0;
+  font-size: 0.8125rem;
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.25em;
 }
 
 .reset:hover {
   color: var(--accent);
 }
 
-.reply small {
-  display: block;
-  margin-top: 0.35em;
-  color: var(--soft);
-  font-size: 0.875rem;
+@media (prefers-reduced-motion: reduce) {
+  .lens.is-busy {
+    animation: none;
+  }
 }

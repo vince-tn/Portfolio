@@ -1,7 +1,7 @@
 import { logoBox, logoPath } from '../lib/logo';
 import './Header.css';
 
-export default function Header({ sections, section, go }) {
+export default function Header({ sections, current, go }) {
   const open = (id) => (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
@@ -9,14 +9,14 @@ export default function Header({ sections, section, go }) {
   };
   return (
     <header className="header">
-      <a className={section ? 'header-logo' : 'header-logo is-home'} href="/" onClick={open('top')} aria-label="Back to the start">
+      <a className={current === 'top' ? 'header-logo is-home' : 'header-logo'} href="/" onClick={open('top')} aria-label="Back to the start">
         <svg viewBox={logoBox} aria-hidden="true">
           <path d={logoPath} fillRule="evenodd" />
         </svg>
       </a>
       <nav aria-label="Main">
-        {sections.map(([id, page, label]) => (
-          <a key={id} href={`#${page}`} onClick={open(page)} aria-current={section === id ? 'true' : undefined}>
+        {sections.map(([id, label]) => (
+          <a key={id} href={`#${id}`} onClick={open(id)} aria-current={current === id ? 'true' : undefined}>
             {label}
           </a>
         ))}

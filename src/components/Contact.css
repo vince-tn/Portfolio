@@ -1,58 +1,69 @@
 .contact {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-content: center;
+  grid-template-columns: minmax(max-content, 5fr) minmax(0, 6fr) minmax(0, 3fr);
+  align-items: safe center;
   gap: 4vw;
-  padding-bottom: calc(var(--foot) + 9dvh);
 }
 
-[data-sides='swapped'] .contact > div {
-  order: 2;
+[data-sides='swapped'] .contact-stage {
+  order: -1;
+}
+
+.contact-stage {
+  align-self: stretch;
+  margin-bottom: calc(clamp(0px, 4dvh, 36px) - var(--foot));
 }
 
 .ways {
   display: grid;
-  gap: calc(0.55em * var(--air));
-  margin-top: 1.6em;
+  gap: calc(0.7em * var(--air));
+  margin-top: 1.7em;
 }
 
 .ways a {
   display: inline-flex;
   align-items: center;
-  gap: 0.6em;
+  gap: 0.7em;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .contact form {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1em;
-  max-width: 34rem;
-  padding-right: 14px;
+  gap: 1.1em 1em;
 }
 
 .contact .wide {
   grid-column: 1 / -1;
 }
 
+.contact label {
+  color: var(--accent);
+  font: 400 0.88em / 1.4 var(--mono);
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
+}
+
 .contact input,
 .contact textarea {
   display: block;
   width: 100%;
-  margin-top: 0.3em;
-  padding: 0.65em 0.8em;
-  border: 0;
+  margin-top: 0.5em;
+  padding: 0.75em 0.9em;
+  border: 1px solid color-mix(in srgb, var(--soft) 34%, transparent);
   border-radius: 0;
-  background: var(--field);
-  color: inherit;
-  font: inherit;
+  background: color-mix(in srgb, var(--field) 82%, transparent);
+  color: var(--ink);
+  font: 400 max(16px, 1.1em) / 1.45 'Host Grotesk', sans-serif;
+  letter-spacing: 0;
   resize: none;
 }
 
 .contact input:focus,
 .contact textarea:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 0;
+  border-color: var(--accent);
+  outline: 0;
 }
 
 .contact .trap {
@@ -68,62 +79,61 @@
 }
 
 .send button {
-  padding: 0.7em 1.4em;
-  background: var(--ink);
+  padding: 0.85em 1.5em;
+  background: var(--accent);
   color: var(--paper);
-  font-weight: 500;
+  font: 600 0.92em / 1.4 var(--mono);
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
 }
 
 .send button:hover {
-  background: var(--accent);
+  background: var(--ink);
 }
 
-@media (max-width: 899px) {
+@media (max-aspect-ratio: 1/1) {
   .contact {
     grid-template-columns: 1fr;
-    align-content: start;
-    gap: 1.1rem;
-    padding-bottom: calc(var(--foot) + 3dvh);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(1.1rem, 3dvh, 2.6rem) 0;
+    padding-bottom: 10px;
   }
 
-  .contact h2 {
-    font-size: 1.9rem;
-  }
-
-  [data-sides='swapped'] .contact > div {
+  .contact-stage,
+  [data-sides='swapped'] .contact-stage {
     order: 0;
+    justify-self: end;
+    width: 46%;
+    margin: calc(-3.2rem - clamp(1.1rem, 3dvh, 2.6rem)) 0 0;
+    pointer-events: none;
   }
 
   .ways {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35em 1.2em;
-    margin-top: 0.8em;
+    gap: 0.5em;
+    margin-top: 1em;
     font-size: 0.94em;
   }
 
   .contact form {
-    gap: 0.7em 0.8em;
-    padding-right: 6px;
+    gap: 0.85em 0.8em;
   }
 
   .contact textarea {
-    height: 5.4em;
+    height: clamp(4.2em, 14dvh, 6em);
   }
 }
 
-@media (max-width: 899px) and (min-width: 700px) and (min-height: 900px) {
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   .contact {
-    align-content: center;
-    gap: 2.4rem;
-    padding-bottom: calc(var(--foot) + 12dvh);
-  }
-
-  .contact h2 {
-    font-size: 3.4rem;
+    align-items: start;
   }
 
   .contact form {
-    max-width: none;
+    gap: 0.6em 0.8em;
+  }
+
+  .contact textarea {
+    height: 4em;
   }
 }

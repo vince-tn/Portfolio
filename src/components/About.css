@@ -1,8 +1,13 @@
 .about {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: 4vw;
+  grid-template-columns: 5fr 6fr;
+  align-items: safe center;
+  gap: 5vw;
+  padding-bottom: 0;
+}
+
+[data-sides='swapped'] .about {
+  grid-template-columns: 6fr 5fr;
 }
 
 [data-sides='swapped'] .about-stage {
@@ -10,12 +15,13 @@
 }
 
 .about-stage {
-  height: calc(100dvh - var(--head) - var(--foot));
+  align-self: end;
+  height: calc(100dvh - var(--head) - 3dvh);
 }
 
 .about-text {
-  max-width: 34rem;
-  padding-right: 14px;
+  max-width: 44rem;
+  padding: 0 14px var(--foot) 0;
 }
 
 .about-text p {
@@ -23,16 +29,45 @@
 }
 
 .about-text h2 + p {
-  font-size: 1.3em;
-  line-height: 1.32;
-  letter-spacing: -0.015em;
+  font-size: 1.24em;
+  line-height: 1.34;
+  letter-spacing: -0.012em;
+}
+
+.history {
+  display: grid;
+  gap: calc(0.5em * var(--air));
+  margin-top: 1.8em;
+}
+
+.history div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr) 6.6em;
+  gap: 1.2em;
+  padding-top: calc(0.5em * var(--air));
+  border-top: 1px solid color-mix(in srgb, var(--soft) 30%, transparent);
+}
+
+.history dt {
+  font-weight: 600;
+}
+
+.history dd {
+  color: var(--soft);
+}
+
+.history dd:last-child {
+  font: 400 0.82em / 1.76 var(--mono);
+  font-stretch: 78%;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .places {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5em 1.4em;
-  margin-top: 1.6em;
+  margin-top: 1.8em;
 }
 
 .places a {
@@ -43,14 +78,16 @@
 }
 
 @media (max-aspect-ratio: 1/1) {
-  .about {
+  .about,
+  [data-sides='swapped'] .about {
     grid-template-columns: 1fr;
     align-content: start;
-    gap: 2dvh;
+    gap: 2.4dvh;
+    padding-bottom: 20px;
   }
 
   .about-stage {
-    height: calc(100dvh - var(--head) - var(--foot) - 23rem);
+    height: calc(100dvh - var(--head) - var(--foot) - 32rem);
     min-height: 150px;
   }
 
@@ -58,15 +95,41 @@
     order: 0;
   }
 
+  .about-text {
+    padding: 0 10px 0 0;
+  }
+
   .about-text h2 + p {
-    font-size: 1.12em;
+    font-size: 1.08em;
   }
 
   .about-text p {
     margin-top: 0.7em;
   }
 
+  .history,
   .places {
-    margin-top: 1em;
+    margin-top: 1.1em;
+  }
+
+  .history div {
+    grid-template-columns: 1fr auto;
+    gap: 0 1em;
+  }
+
+  .history dt {
+    grid-column: 1;
+  }
+
+  .history dd:nth-of-type(1) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    font-size: 0.93em;
+  }
+}
+
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .history {
+    display: none;
   }
 }

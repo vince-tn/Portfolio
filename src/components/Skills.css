@@ -1,121 +1,116 @@
 .skills {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
-  align-content: center;
-  gap: clamp(20px, 5dvh, 56px) 3vw;
-  padding-bottom: calc(var(--foot) + 9dvh);
+  align-content: safe center;
+  padding-right: calc(var(--edge) + 29vw);
 }
 
 [data-sides='swapped'] .skills {
-  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
-  direction: rtl;
+  padding-right: var(--edge);
+  padding-left: calc(var(--edge) + 29vw);
 }
 
-[data-sides='swapped'] .skills > * {
-  direction: ltr;
+[data-sides='swapped'] .skills-stage {
+  right: auto;
+  left: var(--edge);
+}
+
+.skills-stage {
+  position: absolute;
+  top: calc(var(--head) + 1dvh);
+  right: calc(var(--edge) + 1vw);
+  bottom: 0;
+  width: 25vw;
 }
 
 .skills dl {
-  display: grid;
-  gap: calc(clamp(14px, 2.9dvh, 30px) * var(--air));
-  padding: 0.3em 20px 0 0;
+  --row: calc(clamp(14px, 3.4dvh, 40px) * var(--air));
+  columns: 3 11.2rem;
+  column-gap: clamp(26px, 3.2vw, 64px);
+  margin: clamp(14px, 4dvh, 46px) 0 calc(var(--row) * -1);
+}
+
+.skills dl div {
+  padding-bottom: var(--row);
+  break-inside: avoid;
 }
 
 .skills dt {
-  margin-bottom: 0.45em;
-  color: var(--soft);
+  margin-bottom: 0.65em;
+  color: var(--accent);
+  font: 400 0.88em / 1.4 var(--mono);
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
 }
 
 .skills .stack {
-  gap: 0.55em 1.5em;
-  font-size: 1.1em;
+  gap: 0.5em 1.3em;
 }
 
 .skills .icon {
-  width: 1.4em;
-  height: 1.4em;
+  width: 1.35em;
+  height: 1.35em;
 }
 
-.history div {
-  display: grid;
-  grid-template-columns: 5fr 7fr;
-  gap: 1em;
-}
-
-.history {
-  gap: 0.5em !important;
-}
-
-.history dt {
-  margin: 0;
-  color: inherit;
-}
-
-.history dd {
-  color: var(--soft);
-}
-
-@media (max-width: 899px) {
+@media (max-aspect-ratio: 1/1) {
   .skills,
   [data-sides='swapped'] .skills {
-    grid-template-columns: 1fr;
-    align-content: start;
-    gap: 0.9rem;
-    padding-bottom: calc(var(--foot) + 4dvh);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: var(--head) var(--edge) 0;
   }
 
-  .skills h2 {
-    font-size: 1.9rem;
+  .skills-stage {
+    position: static;
+    flex: 1;
+    width: auto;
+    min-height: 0;
+    margin: 34px calc(var(--edge) * -1) 0;
   }
 
   .skills dl {
-    gap: 0.8rem;
-    padding: 0 10px 0 0;
+    --row: calc(0.8rem * var(--air));
+    columns: 1;
+    margin-top: 0.9rem;
   }
 
   .skills dt {
-    margin-bottom: 0.25em;
-    font-size: 0.9em;
+    margin-bottom: 0.3em;
+    font-size: 0.8em;
   }
 
   .skills .stack {
     gap: 0.35em 1em;
-    font-size: 0.94em;
+    font-size: 0.95em;
   }
 
   .skills .icon {
     width: 1.2em;
     height: 1.2em;
   }
+}
 
-  .history div {
-    grid-template-columns: 1fr;
-    gap: 0;
+@media (max-aspect-ratio: 1/1) and (min-width: 700px) {
+  .skills dl {
+    --row: 1.9rem;
+    columns: 2;
+    column-gap: 2.4rem;
   }
 
-  .history dt {
-    margin: 0;
-    font-size: 1em;
-  }
-
-  .history dd {
-    font-size: 0.9em;
+  .skills .stack {
+    gap: 0.5em 1.2em;
   }
 }
 
-@media (max-width: 899px) and (min-width: 700px) and (min-height: 900px) {
-  .skills,
-  [data-sides='swapped'] .skills {
-    align-content: center;
-    gap: 1.6rem;
-    padding-bottom: calc(var(--foot) + 12dvh);
+@media (min-aspect-ratio: 1/1) and (max-width: 1100px), (min-aspect-ratio: 1/1) and (max-height: 660px) {
+  .skills {
+    padding-right: calc(var(--edge) + 23vw);
+    padding-bottom: 20px;
+    font-size: 0.88em;
   }
 
-  .skills h2 {
-    font-size: 3.4rem;
-  }
-
-  .skills dl {
-    gap: 1.5rem;
+  .skills-stage {
+    width: 20vw;
   }
 }

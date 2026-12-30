@@ -1,47 +1,42 @@
 export const papers = {
+  space: ['#020504', '#f3fff8', '#9dbbab', '#0c1813', '#46f594'],
+  white: ['#f4f7f5', '#06110b', '#4d6156', '#ffffff', '#0a7a41'],
   lavender: ['#e3e6ee', '#0d0b26', '#55566f', '#f2f4f9', '#2436c9'],
-  white: ['#f6f6f4', '#101014', '#5a5a62', '#ffffff', '#2436c9'],
-  sand: ['#eadfcc', '#241708', '#6b5a43', '#f5eee0', '#a33d0c'],
+  beige: ['#eadfcc', '#241708', '#6b5a43', '#f5eee0', '#a33d0c'],
   pink: ['#f0dce4', '#2b0b1c', '#74505f', '#f9eef2', '#b3135e'],
   green: ['#d9e6d8', '#0a2114', '#486151', '#ebf3ea', '#0c6b3c'],
   blue: ['#cfdff2', '#071a33', '#46597a', '#e6eff9', '#1247b8'],
-  yellow: ['#f3e6a9', '#262003', '#67602f', '#faf3d0', '#8f4a00'],
-  dark: ['#0d0c18', '#eceaf6', '#a4a3bd', '#1c1a2d', '#94a2ff']
+  yellow: ['#f3e6a9', '#262003', '#67602f', '#faf3d0', '#8f4a00']
 };
 
-export const sands = {
-  spectral: ['#0d0b26', '#2436c9', '#f2501e', '#ffb48c'],
-  gold: ['#3b2207', '#a0641a', '#e2a63a', '#ffe3a6'],
-  red: ['#2c0508', '#a30f1f', '#f0402f', '#ffb3a0'],
-  green: ['#06200f', '#0f6b3a', '#4fb84f', '#d3f0a0'],
-  blue: ['#04122e', '#0f3fae', '#3d9be8', '#bfe6ff'],
-  purple: ['#1b0733', '#5a1fb0', '#b14fe0', '#f0c0ff'],
-  pink: ['#38061f', '#c01463', '#ff6fa3', '#ffd2df'],
-  black: ['#08080c', '#2b2b33', '#6d6d78', '#b9b9c2']
+export const codes = {
+  matrix: ['#06301b', '#12a354', '#5dffa6'],
+  gold: ['#3a2305', '#c07a14', '#ffd76a'],
+  red: ['#3d060a', '#d0202a', '#ff8d7a'],
+  blue: ['#07224d', '#1f7fe0', '#86d2ff'],
+  purple: ['#260a4a', '#8036dc', '#d59cff'],
+  pink: ['#430b29', '#dd2f7f', '#ff9ec6'],
+  white: ['#1c2420', '#7d8a83', '#dfe8e3']
 };
 
-const parse = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+export const parse = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
-export function ramp({ colour, night }) {
-  let stops = sands[colour].map(parse);
-  if (night) {
-    const [deep, main, warm, pale] = stops;
-    stops = [mix(deep, main, 0.6), mix(main, pale, 0.18), warm, mix(pale, [255, 255, 255], 0.35)];
-  }
-  const table = new Uint8Array(256 * 3);
-  for (let i = 0; i < 256; i++) {
-    const t = (i / 255) * 3;
-    const at = Math.min(2, t | 0);
-    const f = Math.max(0, Math.min(1, (t - at - 0.22) / 0.56));
-    mix(stops[at], stops[at + 1], f * f * (3 - 2 * f)).forEach((v, c) => {
-      table[i * 3 + c] = v;
-    });
-  }
-  return (t, out, at) => {
-    const i = Math.max(0, Math.min(255, (t * 255) | 0)) * 3;
-    out[at] = table[i];
-    out[at + 1] = table[i + 1];
-    out[at + 2] = table[i + 2];
-  };
+export function tones({ colour, paper }) {
+  const back = parse(papers[paper][0]);
+  const ink = parse(papers[paper][1]);
+  const [deep, main, bright] = codes[colour].map(parse);
+  if (paper === 'space') return [mix(back, deep, 0.75), main, bright, [1, 1, 1]];
+  return [mix(ink, deep, 0.35), mix(deep, main, 0.62), mix(main, back, 0.35), mix(back, main, 0.12)];
+}
+
+const ease = (a, b, t) => {
+  const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+
+export function ramp(stops, t) {
+  let c = mix(stops[0], stops[1], ease(0, 0.36, t));
+  c = mix(c, stops[2], ease(0.3, 0.7, t));
+  return mix(c, stops[3], ease(0.66, 0.98, t));
 }

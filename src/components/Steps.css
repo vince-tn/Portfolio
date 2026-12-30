@@ -3,8 +3,6 @@
   z-index: 3;
   top: 50%;
   right: 0;
-  display: grid;
-  gap: 8px;
   translate: 0 -50%;
 }
 
@@ -13,7 +11,7 @@
   align-items: center;
   justify-content: flex-end;
   width: 30px;
-  height: min(18px, 3.2dvh);
+  height: min(22px, 5dvh);
   padding-right: 8px;
 }
 

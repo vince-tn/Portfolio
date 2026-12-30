@@ -62,7 +62,7 @@ export const tools = [
 ];
 
 export const history = [
-  ['IT Department Intern', 'Sydenham Laboratories, 2023'],
-  ['BS Computer Engineering', "Cavite State University, Dean's Lister 2020 to 2024"],
-  ['Research presenter', 'CvSU CEIT Research Colloquium, 2025']
+  ['Research presenter', 'CvSU CEIT Research Colloquium', '2025'],
+  ['BS Computer Engineering', "Cavite State University, Dean's Lister", '2020 to 2024'],
+  ['IT department intern', 'Sydenham Laboratories', '2023']
 ];

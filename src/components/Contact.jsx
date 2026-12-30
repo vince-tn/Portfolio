@@ -1,8 +1,9 @@
-import { memo, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import Screen from './Screen';
 import Icon from './Icon';
 import { sendMessage } from '../lib/mail';
-import useSand from '../lib/useSand';
+import { code } from '../lib/code';
+import useCode from '../lib/useCode';
 import './Contact.css';
 
 const EMAIL = 'paulvincentj.alcantara@gmail.com';
@@ -15,9 +16,10 @@ const ways = [
   ['Reddit', 'reddit', 'https://www.reddit.com/user/vince_tn/']
 ];
 
-function Contact({ id, active }) {
+function Contact({ id, active, rank }) {
   const [status, setStatus] = useState('idle');
-  useSand(active, null, { type: 'dunes', value: 4 });
+  const stage = useRef(null);
+  useCode(active, stage, { type: 'rocket', rank, sit: 1 });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -27,6 +29,7 @@ function Contact({ id, active }) {
       await sendMessage(Object.fromEntries(new FormData(form)));
       form.reset();
       setStatus('sent');
+      code().launch();
     } catch (err) {
       console.error(err);
       setStatus('failed');
@@ -35,7 +38,7 @@ function Contact({ id, active }) {
 
   return (
     <Screen id={id} active={active} label="Contact" className="contact">
-      <div>
+      <div className="contact-text">
         <h2>Contact</h2>
         <ul className="ways">
           {ways.map(([name, icon, url]) => (
@@ -72,6 +75,7 @@ function Contact({ id, active }) {
           </p>
         </div>
       </form>
+      <div className="contact-stage" ref={stage} />
     </Screen>
   );
 }

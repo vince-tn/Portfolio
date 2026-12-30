@@ -16,8 +16,8 @@
 
 .header-logo {
   display: block;
-  width: 30px;
-  height: 38px;
+  width: 1.875rem;
+  height: 2.375rem;
   transition: opacity 0.3s;
 }
 
@@ -35,8 +35,10 @@
 
 .header nav {
   display: flex;
-  gap: clamp(12px, 2.2vw, 34px);
-  font-size: 1rem;
+  gap: clamp(11px, 2.2vw, 36px);
+  font: 400 clamp(0.8125rem, 0.95vw, 1.0625rem) / 1.4 var(--mono);
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
 }
 
 .header nav a {
@@ -45,14 +47,13 @@
 }
 
 .header nav a[aria-current] {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.35em;
+  color: var(--accent);
 }
 
 @media (max-width: 480px) {
   .header nav {
-    font-size: 0.9375rem;
+    font-size: 0.78rem;
+    font-stretch: 75%;
   }
 }
 

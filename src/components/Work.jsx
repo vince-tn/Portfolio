@@ -3,7 +3,7 @@ import Screen from './Screen';
 import Typed from './Typed';
 import { Stack } from './Icon';
 import { featured, others } from '../data/projects';
-import useCode from '../lib/useCode';
+import { tear } from '../lib/tear';
 import useMedia from '../lib/useMedia';
 import './Work.css';
 
@@ -32,7 +32,6 @@ function Info({ project, live }) {
 
 function Work({ id, active, near }) {
   const [slots, setSlots] = useState(() => featured.map((_, i) => i));
-  const [clear, setClear] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [seen, setSeen] = useState(() => new Set([0]));
   const phone = useMedia('(max-width: 600px)');
@@ -43,10 +42,6 @@ function Work({ id, active, near }) {
   const project = featured[at];
 
   const tiles = useCallback(() => [...wall.current.querySelectorAll('.tile')], []);
-  const show = useCallback((shown) => {
-    wall.current.style.opacity = Math.max(shown, 0.002);
-    setClear(shown > 0.96);
-  }, []);
   const pick = useCallback(
     (next) => {
       if (next === at) return;
@@ -56,8 +51,6 @@ function Work({ id, active, near }) {
     },
     [at, tiles]
   );
-
-  useCode(id, wall, { type: 'wall', tiles, show, covers: true, hold: 0.2 });
 
   useLayoutEffect(() => {
     const moved = before.current;
@@ -70,6 +63,8 @@ function Work({ id, active, near }) {
       const start = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
       el.animate({ transform: [start, 'none'], zIndex: [2, 2] }, swap);
     }
+    const timer = setTimeout(() => tear(tiles()[moved[1][0]], true), swap.duration - 60);
+    return () => clearTimeout(timer);
   }, [slots, calm, tiles]);
 
   useEffect(() => {
@@ -77,7 +72,7 @@ function Work({ id, active, near }) {
   }, [near]);
 
   useEffect(() => {
-    if (!clear) return;
+    if (!active) return;
     let next = 0;
     let timer = 0;
     const more = () => {
@@ -86,7 +81,19 @@ function Work({ id, active, near }) {
     };
     timer = setTimeout(more, 500);
     return () => clearTimeout(timer);
-  }, [clear]);
+  }, [active]);
+
+  useEffect(() => {
+    if (!active) return;
+    let timers = [0, 1, 2, 3].map((i) => setTimeout(() => tear(tiles()[(i * 7) % featured.length], !i), 120 + i * 130));
+    const more = () => {
+      const all = tiles();
+      tear(Math.random() < 0.3 ? all.find((tile) => tile.getAttribute('aria-current')) : all[Math.floor(Math.random() * all.length)]);
+      timers = [setTimeout(more, 1100 + Math.random() * 1900)];
+    };
+    timers.push(setTimeout(more, 1900));
+    return () => timers.forEach(clearTimeout);
+  }, [active, tiles]);
 
   useEffect(() => {
     if (!active) return;
@@ -108,7 +115,7 @@ function Work({ id, active, near }) {
   };
 
   return (
-    <Screen id={id} label="Work" className={`work${clear ? ' is-clear' : ''}`}>
+    <Screen id={id} label="Work" className={`work${active ? ' is-clear' : ''}`}>
       <h2 className="only-read">Work</h2>
       <ul className="wall" ref={wall}>
         {featured.map(({ id: name, name: title, links }, i) => (

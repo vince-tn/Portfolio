@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { landing } from './landing';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const asked = () => decodeURIComponent(location.hash.slice(1));
@@ -10,8 +11,8 @@ export default function useScroll(ids, ready) {
   const aim = useRef(null);
 
   const move = useCallback((next, behavior) => {
-    const top = next === latest.current.ids[0] ? 0 : document.getElementById(next).offsetTop;
-    aim.current = Math.abs(top - scrollY) > 2 ? { next, top } : null;
+    const top = next === latest.current.ids[0] ? 0 : landing(next);
+    aim.current = behavior === 'smooth' && Math.abs(top - scrollY) > 2 ? { next, top } : null;
     scrollTo({ top, behavior: calm.matches ? 'instant' : behavior });
     setId(next);
   }, []);
@@ -37,7 +38,7 @@ export default function useScroll(ids, ready) {
     let end = 0;
     let note = 0;
     const measure = () => {
-      tops = latest.current.ids.map((name) => [name, document.getElementById(name)?.offsetTop ?? 0]);
+      tops = latest.current.ids.map((name) => [name, landing(name)]);
       end = document.documentElement.scrollHeight;
     };
     const look = () => {
@@ -62,15 +63,18 @@ export default function useScroll(ids, ready) {
     };
     const watch = new ResizeObserver(measure);
     watch.observe(document.querySelector('.deck'));
+    watch.observe(document.documentElement);
     measure();
     addEventListener('scroll', look, { passive: true });
     for (const kind of ['wheel', 'touchstart', 'keydown']) addEventListener(kind, free, { passive: true });
+    addEventListener('scrollend', free);
     addEventListener('popstate', onAddress);
     return () => {
       watch.disconnect();
       clearTimeout(note);
       removeEventListener('scroll', look);
       for (const kind of ['wheel', 'touchstart', 'keydown']) removeEventListener(kind, free);
+      removeEventListener('scrollend', free);
       removeEventListener('popstate', onAddress);
     };
   }, [ready, ids, move]);

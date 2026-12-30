@@ -1,14 +1,13 @@
 import { useRef, useState } from 'react';
 import Screen from './Screen';
-import Ask from './Ask';
 import Typed from './Typed';
 import useCode from '../lib/useCode';
 import './Hero.css';
 
-export default function Hero({ id, active, ready, shape, settings, changed, act }) {
+export default function Hero({ id, ready, shape }) {
   const stage = useRef(null);
   const [line, setLine] = useState(0);
-  useCode(id, stage, { ...shape, sun: true, ship: true, hold: 0.06 });
+  useCode(id, stage, { ...shape, star: 'rim', ship: true, hold: 0.06 });
   return (
     <Screen id={id} label="Paul Alcantara" className="hero">
       <div className="hero-stage" ref={stage} />
@@ -19,7 +18,6 @@ export default function Hero({ id, active, ready, shape, settings, changed, act 
         <p className="role">
           <Typed text="Full stack developer" speed={26} play={line > 0} cursor={line === 1} onDone={() => setLine(2)} />
         </p>
-        <Ask active={active} open={line > 1} settings={settings} shape={shape} changed={changed} act={act} />
       </div>
     </Screen>
   );

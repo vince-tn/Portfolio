@@ -7,6 +7,7 @@ import useCode from '../lib/useCode';
 import './Contact.css';
 
 const EMAIL = 'paulvincentj.alcantara@gmail.com';
+const blank = { name: '', email: '', message: '' };
 
 const ways = [
   [EMAIL, 'gmail', `mailto:${EMAIL}`],
@@ -16,10 +17,23 @@ const ways = [
   ['Reddit', 'reddit', 'https://www.reddit.com/user/vince_tn/']
 ];
 
+function Blank({ as: Tag = 'input', label, hint, value, ...rest }) {
+  return (
+    <label className={`blank${Tag === 'textarea' ? ' is-long' : ''}`}>
+      <span className="only-read">{label}</span>
+      <span className="blank-size" aria-hidden="true">{`${value || hint}\u200b`}</span>
+      <Tag value={value} placeholder={hint} required {...(Tag === 'input' && { size: 1 })} {...rest} />
+    </label>
+  );
+}
+
 function Contact({ id }) {
   const [status, setStatus] = useState('idle');
+  const [letter, setLetter] = useState(blank);
   const stage = useRef(null);
-  useCode(id, stage, { type: 'rocket', enter: 'rain', sit: 1 });
+  useCode(id, stage, { type: 'station', enter: 'plain' });
+
+  const write = (e) => setLetter((now) => ({ ...now, [e.target.name]: e.target.value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -27,9 +41,9 @@ function Contact({ id }) {
     setStatus('sending');
     try {
       await sendMessage(Object.fromEntries(new FormData(form)));
-      form.reset();
+      code().send(id, form.getBoundingClientRect());
+      setLetter(blank);
       setStatus('sent');
-      code().launch();
     } catch (err) {
       console.error(err);
       setStatus('failed');
@@ -38,44 +52,43 @@ function Contact({ id }) {
 
   return (
     <Screen id={id} label="Contact" className="contact">
+      <div className="contact-stage" ref={stage} />
       <div className="contact-text">
         <h2>Contact</h2>
-        <ul className="ways">
-          {ways.map(([name, icon, url]) => (
-            <li key={name}>
-              <a href={url} {...(url.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}>
-                <Icon id={icon} />
-                {name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <form onSubmit={handleSubmit}>
-        <label>
-          Name
-          <input type="text" name="name" autoComplete="name" maxLength="100" required />
-        </label>
-        <label>
-          Email
-          <input type="email" name="email" autoComplete="email" maxLength="200" required />
-        </label>
-        <label className="wide">
-          Message
-          <textarea name="message" rows="4" maxLength="4000" required />
-        </label>
-        <input className="trap" type="text" name="website" tabIndex="-1" autoComplete="off" aria-hidden="true" />
-        <div className="send wide">
-          <button type="submit" disabled={status === 'sending'}>
-            {status === 'sending' ? 'Sending' : 'Send message'}
-          </button>
-          <p role="status">
-            {status === 'sent' && 'Message sent. I’ll reply by email.'}
-            {status === 'failed' && 'Message not sent. Try again, or email me directly.'}
+        <form className="letter" onSubmit={handleSubmit}>
+          <p>
+            Hi Paul, I&apos;m <Blank label="Your name" hint="your name" name="name" type="text" autoComplete="name" maxLength="100" value={letter.name} onChange={write} />.
           </p>
+          <Blank as="textarea" label="Your message" hint="Write your message here" name="message" rows="1" maxLength="4000" value={letter.message} onChange={write} />
+          <p>
+            You can reply to <Blank label="Your email" hint="your email" name="email" type="email" autoComplete="email" maxLength="200" value={letter.email} onChange={write} />.
+          </p>
+          <input className="trap" type="text" name="website" tabIndex="-1" autoComplete="off" aria-hidden="true" />
+          <div className="send">
+            <button type="submit" disabled={status === 'sending'}>
+              {status === 'sending' ? 'Sending' : 'Send message'}
+            </button>
+            <p role="status">
+              {status === 'sent' && 'Message sent. I’ll reply by email.'}
+              {status === 'failed' && 'Message not sent. Try again, or email me directly.'}
+            </p>
+          </div>
+        </form>
+        <div className="ways">
+          {[ways.slice(0, 2), ways.slice(2)].map((group) => (
+            <ul key={group[0][0]}>
+              {group.map(([name, icon, url]) => (
+                <li key={name}>
+                  <a href={url} {...(url.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}>
+                    <Icon id={icon} />
+                    {name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ))}
         </div>
-      </form>
-      <div className="contact-stage" ref={stage} />
+      </div>
     </Screen>
   );
 }

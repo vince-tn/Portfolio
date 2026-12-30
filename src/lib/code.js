@@ -1,189 +1,21 @@
 import { parse, papers, ramp, tones } from '../data/colours';
+import { ACROSS, ROLL, START, TILT, bodies, circle, strand, swallow, tide } from './gravity';
+import { landing } from './landing';
+import { FLY, GLOW, HALL, LINES, PLACE, TIDE, TYPE } from './shaders';
 import { gather, single } from './shaper';
 import { random, sky } from './sky';
+import { GLYPHS, css, pick, stamp } from './stamp';
+import { pose } from './station';
 
-const LAG = 0.7;
 const SPAN = 1.5;
-const LINES = 84;
-const WAYS = ['flow', 'line', 'orbit', 'rain'];
-const GLYPHS = '01{}<>/;=+*#$[]';
+const WAYS = ['flow', 'plain', 'orbit'];
+const KINDS = { hole: 2, station: 3 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => {
   const t = clamp((v - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
-
-const SHARED = `#version 300 es
-precision highp float;
-uniform vec3 tones[4];
-vec3 ramp(float t) {
-  vec3 c = mix(tones[0], tones[1], smoothstep(0., .36, t));
-  c = mix(c, tones[2], smoothstep(.3, .7, t));
-  return mix(c, tones[3], smoothstep(.66, .98, t));
-}
-vec3 facing(vec4 m) {
-  vec2 n = m.ba * 2. - 1.;
-  return vec3(n, sqrt(max(0., 1. - dot(n, n))));
-}
-float lit(vec3 n, float base, vec3 light) {
-  float rim = pow(max(dot(normalize(n.xy + 1e-4), normalize(light.xy)), 0.), 5.) * smoothstep(.4, .05, n.z);
-  return base + (max(0., dot(n, light)) - light.z) * .8 + rim * .4;
-}
-`;
-
-const FLY = `${SHARED}
-layout(location = 0) in vec4 a;
-layout(location = 1) in vec4 ca;
-layout(location = 2) in vec4 b;
-layout(location = 3) in vec4 cb;
-layout(location = 4) in vec4 s;
-uniform vec2 area, tilt, moveA, moveB;
-uniform vec4 boxA, boxB;
-uniform vec3 lightA, lightB;
-uniform float way, ratio, time, turn, shapedA, shapedB, rain, busy, open, burn, shown, stars, cells;
-uniform sampler2D mapA, mapB;
-flat out vec3 tint;
-flat out float ink;
-flat out float glyph;
-float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
-float soft(float k) { return k * k * (3. - 2. * k); }
-float head = 0.;
-vec4 dress(sampler2D map, vec4 box, vec3 light, inout vec4 p, vec4 c) {
-  if (c.r > .5) {
-    float f = fract(s.z + time * (1.6 + s.x));
-    p.y += f * box.w * .16;
-    return vec4(ramp(1. - f * .7), c.a * burn * (1. - f));
-  }
-  float tone = lit(facing(texture(map, (p.xy - box.xy) / box.zw)), c.g, light);
-  float column = floor(p.x / (p.w * .6));
-  float fall = pow(fract(p.y / area.y * 1.7 - time * (.07 + .13 * hash(column)) + hash(column + 7.)), 11.) * rain;
-  head = max(head, fall);
-  return vec4(ramp(clamp(tone + fall * .5 + (s.z - .5) * .1, 0., 1.)), c.a);
-}
-void main() {
-  float late = way > 2.5 ? mix(1. - clamp((b.y - boxB.y) / boxB.w, 0., 1.), s.x, .3) : mix(clamp(1. - a.y / area.y, 0., 1.), s.x, .22);
-  float k = way > .5 && way < 1.5 ? turn : clamp(turn * ${1.7} - late * ${LAG}, 0., 1.);
-  float e = soft(k);
-  float moving = sin(3.14159 * k);
-  vec4 pa = a, pb = b, from = ca, to = cb;
-  if (shapedA > .5 && k < 1.) from = dress(mapA, boxA, lightA, pa, ca);
-  if (shapedB > .5 && k > 0.) to = dress(mapB, boxB, lightB, pb, cb);
-  if (stars > .5) {
-    from.rgb = ramp(.35 + ca.g * .65);
-    from.a *= .55 + .45 * sin(time * (.4 + s.x) + s.z * 40.);
-  }
-  vec4 c = mix(from, to, e);
-  vec2 qa = pa.xy + moveA + tilt * pa.z;
-  vec2 qb = pb.xy + moveB + tilt * pb.z;
-  vec2 p = mix(qa, qb, e);
-  float size = mix(pa.w, pb.w, e);
-  float reach = min(area.x, area.y) * .001;
-  if (way < .5) {
-    p += vec2(sin(p.y * .0056 / reach + time * .5 + s.y * 2.4), cos(p.x * .0049 / reach - time * .4 + s.y * 2.4)) * moving * (74. + 18. * s.z) * reach;
-    p += (vec2(s.z, s.x) - .5) * moving * 18. * reach;
-  } else if (way < 1.5) {
-    float shut = soft(clamp(turn * 2.5 - s.x * .25, 0., 1.));
-    float slide = soft(clamp((turn - .42) / .36, 0., 1.));
-    float wake = soft(clamp((turn - .8) / .2, 0., 1.));
-    vec2 mid = vec2(mix(qa.x, area.x * (.5 + (s.z - .5) * 1.1), shut), mix(qa.y, area.y * .5, shut));
-    vec2 slot = vec2(mix(boxB.x + boxB.z * s.z + moveB.x, qb.x, wake), mix(boxB.y + boxB.w * .5 + moveB.y, qb.y, wake));
-    p = mix(mid, slot, slide);
-    float line = shut * (1. - wake);
-    size = mix(mix(pa.w, pb.w, wake), 5. + 3. * s.w, line);
-    c = mix(mix(from, to, wake), vec4(tones[3], 1.), line);
-    moving = line;
-  } else if (way < 2.5) {
-    vec2 ma = boxA.xy + boxA.zw * .5 + moveA, mb = boxB.xy + boxB.zw * .5 + moveB;
-    vec2 q = mix(qa - ma, qb - mb, e) + normalize(vec2(s.z, s.x) - .5 + 1e-4) * moving * (s.w < .3 ? 150. * s.w : s.w < .72 ? 250. + 90. * s.y : 400. + 60. * s.y) * reach;
-    float spin = 6.28318 * e;
-    q = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * q;
-    q.y *= 1. - moving * .72;
-    p = mix(mix(ma, mb, e), area * .5, moving * .7) + mat2(.94, -.34, .34, .94) * q * moving + q * (1. - moving);
-  } else {
-    float drop = k * k * (1.6 - .6 * k);
-    float column = max(6., pb.w * .62);
-    p = vec2(mix(qa.x, qb.x, soft(min(k * 2.4, 1.))), mix(qa.y, qb.y, drop));
-    p.x = mix(p.x, (floor(p.x / column) + .5) * column, moving);
-    c.rgb = mix(c.rgb, ramp(.3 + .7 * pow(s.x, 3.)), moving * .7);
-  }
-  if (stars > .5) p.y = mod(p.y, area.y);
-  float gate = 0.;
-  if (open < .999) {
-    gate = 1. - soft(clamp(open * ${1.7} - s.x * ${LAG}, 0., 1.));
-    float side = s.y < .5 ? -1. : 1.;
-    float high = fract(s.y * 2.) * 2. - 1.;
-    float z = fract(s.w - time * .2);
-    float d = .045 + z * z * 1.5;
-    vec2 q = area * .5 + vec2(side * max(area.x, 560.) * .05, high * area.y * .13) / d;
-    p = mix(p, q, gate);
-    size = mix(size, clamp(3.4 / pow(d, .72), 3., 44.), gate);
-    float bright = smoothstep(1., .55, z) * smoothstep(0., .06, z);
-    c = mix(c, vec4(ramp(hash(floor(s.y * ${LINES}.)) > .78 ? 1. : .25 + .55 * (1. - z)), bright), gate);
-    moving = max(moving, gate * .5);
-  }
-  float rate = mix(.25 + s.x * .8, 7., max(moving, busy)) + head * 9.;
-  float roll = hash(floor(time * rate + s.w * 61.) + s.z * 511.);
-  glyph = stars > .5 ? (ca.r > .5 ? 15. : floor(s.z * 2.)) : roll < .74 ? floor(roll * 2.7027) : 2. + floor((roll - .74) * 49.9);
-  if (busy > .01) p.x += (hash(floor(time * 18.) + floor(p.y / 14.)) - .5) * 22. * busy * step(.8, hash(floor(time * 9.) + floor(p.y / 14.) * 3.));
-  ink = c.a * shown;
-  tint = c.rgb;
-  if (cells > .5 && !(k < .01 && shapedA > .5 && ca.r < .5) && !(k > .99 && shapedB > .5 && cb.r < .5)) ink = 0.;
-  gl_Position = vec4(p / area * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
-  gl_PointSize = ink < .01 ? 0. : max(1., size * ratio);
-  if (ink < .01) gl_Position = vec4(2., 2., 0., 1.);
-}`;
-
-const TYPE = `#version 300 es
-precision mediump float;
-flat in vec3 tint;
-flat in float ink;
-flat in float glyph;
-uniform sampler2D atlas;
-uniform highp float cells;
-uniform vec3 paper;
-out vec4 color;
-void main() {
-  if (cells > .5) {
-    vec2 q = abs(gl_PointCoord - .5);
-    if (q.x > .31 || q.y > .48) discard;
-    color = vec4(paper, 1.) * ink;
-    return;
-  }
-  vec2 at = (vec2(mod(glyph, 4.), floor(glyph / 4.)) + gl_PointCoord) / 4.;
-  float alpha = texture(atlas, at).a * ink;
-  if (alpha < .01) discard;
-  color = vec4(tint, 1.) * alpha;
-}`;
-
-const PLACE = `#version 300 es
-precision highp float;
-uniform vec2 area;
-uniform vec4 box;
-out vec2 at;
-void main() {
-  at = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-  vec2 p = box.xy + at * box.zw;
-  gl_Position = vec4(p / area * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
-}`;
-
-const GLOW = `${SHARED}
-in vec2 at;
-uniform float power, slit, core;
-out vec4 color;
-void main() {
-  vec2 p = at * 2. - 1.;
-  float d = length(p);
-  float fade = smoothstep(1., .1, d);
-  float ball = smoothstep(.052, .036, d) * core;
-  float halo = .016 / (d * d + .012) * fade * fade * mix(.35, 1., core);
-  vec2 q = slit > .5 ? p.yx : p;
-  float streak = exp(-abs(q.y) * 120.) * exp(-abs(q.x) * 3.4) * .8 * fade;
-  float g = halo * .42 + streak;
-  vec3 c = mix(tones[2], vec3(1.), clamp(ball + halo * .5, 0., 1.)) * g + vec3(ball);
-  c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 200. * step(.002, g);
-  color = vec4(max(c, 0.) * power, ball * power);
-}`;
 
 function program(gl, vertex, fragment) {
   const made = gl.createProgram();
@@ -217,11 +49,19 @@ async function finish(gl, made) {
     [gl.FLOAT_VEC2]: (where, v) => gl.uniform2fv(where, v),
     [gl.FLOAT_VEC3]: (where, v) => gl.uniform3fv(where, v),
     [gl.FLOAT_VEC4]: (where, v) => gl.uniform4fv(where, v),
+    [gl.FLOAT_MAT3]: (where, v) => gl.uniformMatrix3fv(where, false, v),
     [gl.SAMPLER_2D]: (where, v) => gl.uniform1i(where, v)
   };
+  const held = {};
+  const same = (a, b) => a === b || (a?.length > 0 && a.length === b?.length && a.every((v, i) => v === b[i]));
   return (values) => {
     gl.useProgram(made);
-    for (const key in values) if (at[key]) setters[at[key].type](at[key].where, values[key]);
+    for (const key in values) {
+      const value = values[key];
+      if (!at[key] || same(held[key], value)) continue;
+      held[key] = ArrayBuffer.isView(value) ? null : value;
+      setters[at[key].type](at[key].where, value);
+    }
   };
 }
 
@@ -248,6 +88,15 @@ async function painter(canvas) {
   const made = [program(gl, FLY, TYPE), program(gl, PLACE, GLOW)];
   const [type, glow] = [await finish(gl, made[0]), await finish(gl, made[1])];
   if (!type || !glow) return null;
+  const late = {};
+  const prime = (kind, source) =>
+    finish(gl, program(gl, PLACE, source)).then((ready) => {
+      if (!ready) return;
+      ready({ area: [1, 1], box: [-9, -9, 1, 1], power: 0 });
+      gl.bindVertexArray(bare);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      late[kind] = ready;
+    });
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -320,15 +169,16 @@ async function painter(canvas) {
         return own;
       },
       draw(values, a, b = a, first = null, second = first) {
-        bind(1, first);
-        bind(2, second);
-        type({ atlas: 0, mapA: 1, mapB: 2, shapedA: first ? 1 : 0, shapedB: second ? 1 : 0, way: 0, boxA: [0, 0, 1, 1], boxB: [0, 0, 1, 1], moveA: [0, 0], moveB: [0, 0], tilt: [0, 0], turn: 0, rain: 0, busy: 0, open: 1, burn: 0, stars: 0, cells: 0, shown: 1, ...values });
+        bind(1, first?.map);
+        bind(2, second?.map);
+        type({ atlas: 0, mapA: 1, mapB: 2, kindA: kindOf(first), kindB: kindOf(second), ...rest, ...values });
         gl.bindVertexArray(layout(a, b));
         gl.drawArrays(gl.POINTS, 0, count);
       }
     };
   };
 
+  setTimeout(() => prime('tide', TIDE).then(() => prime('hall', HALL)), 900);
   return {
     gl,
     group,
@@ -338,12 +188,39 @@ async function painter(canvas) {
       gl.clear(gl.COLOR_BUFFER_BIT);
     },
     glow(values) {
-      glow({ slit: 0, core: 1, ...values });
+      glow({ slit: 0, ...values });
+      gl.bindVertexArray(bare);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+    cover(kind, values) {
+      if (!late[kind]) return;
+      late[kind](values);
       gl.bindVertexArray(bare);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   };
 }
+
+const kindOf = (grid) => KINDS[grid?.kind] || (grid?.map ? 1 : 0);
+const rest = {
+  way: 0,
+  boxA: [0, 0, 1, 1],
+  boxB: [0, 0, 1, 1],
+  moveA: [0, 0],
+  moveB: [0, 0],
+  tilt: [0, 0],
+  lens: [0, 0, 0, 0],
+  warp: [0, 0, 0],
+  hall: [0, 0, 0],
+  aim: [0, 0],
+  turn: 0,
+  rain: 0,
+  busy: 0,
+  open: 1,
+  stars: 0,
+  cells: 0,
+  shown: 1
+};
 
 function seeds(count) {
   const next = random(3);
@@ -383,15 +260,26 @@ function start() {
   let main;
   let stars;
   let craft;
+  let dust;
   let night;
   let hull;
   let vessel = null;
+  let motes;
+  let shreds;
+  const torn = { b: null, cb: null, seeds: null };
+  const loose = bodies(small ? 130 : 260);
+  let owner = '';
+  const star = { x: 0, y: 0, power: 0 };
+  const hover = { x: 0, y: 0, at: 0, vx: 0, vy: 0, path: 0, inside: false, touch: false, force: 0 };
 
   const scenes = new Map();
   let order = [];
   let change = null;
+  let pilot = null;
+  let flight = null;
+  let reel = null;
 
-  const t = { time: 0, open: 1, opening: false, at: -1, rain: 1, busy: 0, busyGoal: 0, burn: 0, lift: 0, speed: 0, sun: 0, cruise: 0, night: 1, hush: 0 };
+  const t = { time: 0, open: 1, opening: false, at: -1, rain: 1, busy: 0, busyGoal: 0, sun: 0, cruise: 0, night: 1, hush: 0, flare: 0, spark: 0, sunk: -1, dive: -1 };
   const lean = [0, 0];
   const leanGoal = [0, 0];
   let frame = 0;
@@ -432,36 +320,67 @@ function start() {
     for (const scene of order) {
       const spec = scene.spec();
       const own = section(scene, y);
-      const parts = spec.tiles ? spec.tiles() : [spec.stage.current];
-      const boxes = parts.map((el) => el.getBoundingClientRect());
-      const top = Math.min(...boxes.map((box) => box.top)) + y;
-      const bottom = Math.max(...boxes.map((box) => box.bottom)) + y;
-      scene.top = clamp((top + bottom) / 2 - tall / 2, own.top, Math.max(own.top, own.bottom - tall));
-      scene.parts = boxes.map(({ left, right, width, height, top: high }) => {
-        const from = high + y - scene.top;
-        return { left, right, width, height, top: from, bottom: from + height };
-      });
+      const hold = scene.section().querySelector(':scope > .hold');
+      let slip = 0;
+      scene.pinned = null;
+      if (hold) {
+        const box = hold.getBoundingClientRect();
+        const stuck = parseFloat(getComputedStyle(hold).top) || 0;
+        slip = box.top + y - own.top;
+        scene.pinned = [own.top - stuck, own.bottom - box.height - stuck];
+        own.bottom = own.top + box.height;
+      }
+      const boxes = [spec.stage.current.getBoundingClientRect()];
+      const top = boxes[0].top + y - slip;
+      scene.top = clamp(top + boxes[0].height / 2 - tall / 2, own.top, Math.max(own.top, own.bottom - tall));
+      scene.parts = boxes.map(({ left, right, width, height }) => ({ left, right, width, height, top: top - scene.top, bottom: top - scene.top + height }));
       scene.shape = scene.parts.map((box) => [box.left, box.top, box.width, box.height].map(Math.round)).join();
     }
     order.sort((a, b) => a.top - b.top);
+    plan(tall);
     order.forEach((scene, i) => {
-      scene.leave = scene.top + tall * (scene.spec().hold ?? 0.08);
-      scene.arrive = Math.max(scene.top - tall * 0.06, (order[i - 1]?.leave ?? -tall) + tall * 0.3);
+      const before = order[i - 1];
+      scene.leave = flight?.scene === scene ? flight.to : scene.top + tall * (scene.spec().hold ?? 0.08);
+      scene.arrive = Math.max(scene.top - tall * 0.06, (before?.leave ?? -tall) + tall * 0.3);
+      if (before && scene.spec().enter === 'plain') before.leave = Math.max(before.leave, scene.arrive - tall * 1.1);
     });
   };
+
+  const plan = (tall) => {
+    const scene = order.find(({ pinned, section: own }) => pinned && own().classList.contains('is-diving'));
+    const glass = pilot?.glass.current;
+    flight = null;
+    reel = null;
+    if (document.querySelector('[data-land="pan"]')?.getClientRects().length) reel = [landing('pan'), landing('work')];
+    if (paint && known && scene && glass) {
+      const own = glass.getBoundingClientRect();
+      const page = glass.closest('.screen').getBoundingClientRect();
+      flight = { scene, from: scene.pinned[0] + tall * 0.03, to: landing('about'), core: [own.left + own.width / 2 - page.left, own.top + own.height / 2 - page.top] };
+      scene.pinned[1] = flight.to + tall;
+    }
+    if (!flight) {
+      t.dive = -1;
+      pilot?.show(1);
+    }
+  };
+
   const section = (scene, y) => {
     const box = scene.section().getBoundingClientRect();
     return { top: box.top + y, bottom: box.bottom + y };
   };
 
   const tell = () => {
-    const at = paint ? t.at : 0;
-    order.forEach((scene, i) => {
-      const shown = !paint ? 1 : scene.grid && t.open > 0.98 ? 1 - smooth(0.02, 0.24, Math.abs(at - i)) : 0;
-      if (Math.abs((scene.told ?? -1) - shown) < 0.004 && (scene.told === shown || (shown > 0 && shown < 1))) return;
-      scene.told = shown;
-      scene.spec().show?.(shown);
-    });
+    const deep = flight ? Math.max(0, t.dive) : 0;
+    for (const scene of order) {
+      const { fall } = scene.spec();
+      const own = flight?.scene === scene ? deep : 0;
+      if (!fall || scene.told === own) continue;
+      scene.told = own;
+      fall(own);
+    }
+    if (!flight || !pilot || pilot.told === deep) return;
+    pilot.told = deep;
+    pilot.show(deep);
   };
 
   const fit = () => {
@@ -514,58 +433,216 @@ function start() {
     return { a, b, turn: a === b ? 0 : at - i };
   };
 
+  const slid = ({ pinned }) => (pinned && scrollY > pinned[0] ? Math.min(scrollY, pinned[1]) - pinned[0] : 0);
+  const offset = (scene) => scene.top - scrollY + slid(scene);
+
+  const spot = (scene) => {
+    const { box, map } = scene.grid;
+    const [lx, ly] = vector(map);
+    const [dx, dy, dr] = map?.disc || [0.5, 0.5, 0.4];
+    const out = (dr * box.width * (0.5 + 0.53 * t.sun)) / Math.hypot(lx, ly);
+    return [box.left + dx * box.width + lx * out, box.top + dy * box.height + ly * out + offset(scene)];
+  };
+
+  const middle = (scene) => {
+    const { box } = scene.grid;
+    return [box.left + box.width / 2, box.top + box.height / 2 + offset(scene), box.width / ACROSS];
+  };
+
+  const where = (scene, x, y) => {
+    const [mx, my, unit] = middle(scene);
+    return [(x - mx) / unit, (my - y) / unit, unit];
+  };
+
+  const hushed = ({ b, turn }) => (space.width < space.height && b.spec().enter === 'orbit' ? smooth(0.06, 0.24, turn) * (1 - smooth(0.74, 0.94, turn)) : 0);
+
+  const theHole = () => order.find((scene) => scene.grid?.kind === 'hole');
+
+  const guide = ({ a, b, turn }) => {
+    const rim = [turn < 0.5 ? a : b, turn < 0.5 ? b : a].find((scene) => scene.spec().star === 'rim' && scene.grid?.box);
+    const hole = theHole();
+    star.power = 0;
+    star.handed = Boolean(!change && rim && hole && space.width > space.height && order[order.indexOf(rim) + 1]?.id === hole.id);
+    if (!rim) return;
+    [star.x, star.y] = spot(rim);
+    if (!star.handed) {
+      star.power = t.sun * (1 - smooth(0.02, 0.3, change ? 0 : rim.id === a.id ? turn : 1 - turn));
+      return;
+    }
+    const [x, y, unit] = middle(hole);
+    const k = smooth(rim.leave, hole.top - space.height * 0.8, scrollY);
+    star.x += (x + START[0] * unit - star.x) * k;
+    star.y += (y - START[1] * unit - star.y) * k;
+    star.power = t.sunk > 0 ? 0 : t.sun;
+  };
+
+  const sink = (step) => {
+    const hole = theHole();
+    if (!hole) return;
+    const goal = clamp(1 - (hole.top - scrollY) / (space.height * 0.8), 0, 1);
+    if (t.sunk < 0 || t.open < 0.98) t.sunk = goal;
+    const gap = (goal - t.sunk) * (1 - Math.exp(-step * 7));
+    t.sunk = Math.abs(goal - t.sunk) < 0.002 ? goal : t.sunk + clamp(gap, -step * 0.8, step * 0.8);
+  };
+
+  const sail = (step) => {
+    if (!flight) return;
+    const goal = clamp((scrollY - flight.from) / (flight.to - flight.from), 0, 1);
+    if (t.dive < 0 || t.open < 0.98) t.dive = goal;
+    t.dive = Math.abs(goal - t.dive) < 0.0004 ? goal : t.dive + (goal - t.dive) * (1 - Math.exp(-step * 8));
+  };
+
+  const course = () => {
+    const d = flight ? Math.max(0, t.dive) : 0;
+    if (!d || !flight.scene.grid?.box) return null;
+    const fall = clamp(d / 0.44, 0, 1);
+    const [x, y, unit] = middle(flight.scene);
+    const aim = [-Math.sin(ROLL) * 0.8 * unit, -Math.cos(ROLL) * 0.8 * unit];
+    const drift = smooth(0, 1, fall);
+    return {
+      deep: d,
+      fall,
+      aim,
+      zoom: 1 / (1 - 0.97 * Math.pow(fall, 1.35)),
+      core: [x + aim[0] + (flight.core[0] - x - aim[0]) * drift, y + aim[1] + (flight.core[1] - y - aim[1]) * drift],
+      fade: 1 - smooth(0.41, 0.47, d),
+      hall: smooth(0.37, 0.52, d) * (1 - smooth(0.8, 0.94, d)),
+      run: d * 5,
+      roll: (1 - smooth(0.46, 0.82, d)) * 1.5708 - 1.5708
+    };
+  };
+
+  const drown = (base, doom, hole) => {
+    const [x, y, unit] = middle(hole);
+    const pad = doom.wide * (doom.many > 1 ? 5 : 7);
+    const [left, right] = [doom.edge[0], doom.edge[1]].map((v, i) => clamp(x + (v + (i ? pad : -pad)) * unit, 0, space.width));
+    const [low, high] = [doom.edge[2], doom.edge[3]].map((v, i) => clamp(y - (v + (i ? pad : -pad)) * unit, 0, space.height));
+    const power = doom.power * t.night;
+    if (right > left && low > high) paint.cover('tide', { ...base, box: [left, high, right - left, low - high], core: [x, y, unit], parts: doom.parts, forms: doom.forms, many: doom.many, power, line: 1 - smooth(0.25, 0.5, t.sunk) });
+    if (doom.many < 2) return;
+    const [red, green, blue] = ramp(stops, 0.94).map((v) => v * 255);
+    torn.seeds.forEach((chance, i) => {
+      strand(doom, chance, (sx, sy, shown) => {
+        torn.b.set([x + sx * unit, y - sy * unit, 0, glyph * (0.75 + chance[3] * 0.4)], i * 4);
+        torn.cb.set([red, green, blue, shown * power * 255], i * 4);
+      });
+    });
+    dust.draw(base, shreds.load(torn));
+  };
+
+  const shine = (base) => {
+    const reach = Math.max(space.width, space.height) * (small ? 0.62 : 0.5);
+    paint.glow({ ...base, box: [star.x - reach, star.y - reach, reach * 2, reach * 2], power: star.power * t.night });
+  };
+
+  const fling = (x, y, many = 1) => {
+    const scene = order[Math.round(t.at)];
+    hover.inside = false;
+    if (!paint || t.dive > 0.05 || scene?.grid?.kind !== 'hole' || Math.abs(t.at - order.indexOf(scene)) > 0.4) return;
+    const [dx, dy, unit] = where(scene, x, y);
+    if (Math.abs(dx) > 13 || Math.abs(dy) > 7) return;
+    hover.inside = true;
+    if (owner !== scene.id) loose.clear();
+    owner = scene.id;
+    const r = Math.max(Math.hypot(dx, dy), 2.2);
+    const spin = dx * hover.vy + dy * hover.vx < 0 ? 1 : -1;
+    const quick = circle(r) * 0.72;
+    const push = 0.42 / Math.max(0.42, Math.hypot(hover.vx, hover.vy) / unit / 9);
+    for (let i = 0; i < many; i++) {
+      const loosely = () => (Math.random() - 0.5) * 0.9;
+      loose.add({
+        x: dx + loosely(),
+        y: dy + loosely(),
+        vx: (hover.vx / unit / 9) * push * 0.4 + ((spin * dy) / r) * quick * (0.7 + Math.random() * 0.6),
+        vy: (-hover.vy / unit / 9) * push * 0.4 - ((spin * dx) / r) * quick * (0.7 + Math.random() * 0.6),
+        size: glyph * (0.8 + Math.random() * 0.35),
+        hot: 0.12
+      });
+    }
+  };
+
   const draw = () => {
     const dark = t.night > 0.01;
     const area = [space.width, space.height];
-    const y = scrollY;
-    const base = { area, ratio, time: t.time, tones: stops.flat(), paper };
+    const hole = theHole();
+    const near = hole ? 1 - smooth(0.25, 0.75, Math.abs(t.at - order.indexOf(hole))) : 0;
+    const way_ = course();
+    const deep = way_?.deep || 0;
+    const base = {
+      area,
+      ratio,
+      time: t.time,
+      tones: stops.flat(),
+      paper,
+      view: [TILT + lean[1] * 0.34 - 0.4 * smooth(0.25, 1, way_?.fall || 0), ROLL + lean[0] * 0.2, t.flare],
+      pull: [0, 0, 0],
+      pose: pose(t.time, ...lean),
+      spark: t.spark,
+      dive: way_ ? [...way_.core, way_.zoom, way_.fade] : [area[0] / 2, area[1] / 2, 1, 1]
+    };
+    const doom = hole && dark && !deep && t.sunk > 0 && t.sunk < 1 ? tide(t.sunk, star.handed) : null;
+    if (doom) base.pull = [...doom.middle, 1.5 * smooth(0.1, 0.35, t.sunk) * (1 - smooth(0.86, 1, t.sunk))];
+    else if (hole && hover.force > 0.01) base.pull = [...where(hole, hover.x, hover.y).slice(0, 2), hover.force * 1.5 * (1 - smooth(0, 0.08, deep))];
+    const set = pair();
+    const way = change || !set ? 0 : WAYS.indexOf(set.b.spec().enter || 'flow');
     const gate = 1 - t.open;
+    const rush = way_ ? smooth(0.2, 0.5, deep) * (1 - smooth(0.82, 0.99, deep)) : 0;
     paint.clear(paper);
-    if (dark) stars.draw({ ...base, stars: 1, tilt: lean.map((v) => v * 0.5), moveA: [0, (-y * 0.14) % area[1]], shown: t.night * (1 - gate * 0.6) * (1 - t.hush * 0.6) }, night);
+    if (dark) {
+      const pan = reel ? smooth(reel[0], reel[1], scrollY) * area[0] * 0.22 : 0;
+      const values = { ...base, stars: 1, tilt: lean.map((v) => v * 0.5), moveA: [-pan, (-Math.min(scrollY, reel?.[0] ?? scrollY) * 0.14) % area[1]], shown: t.night * (1 - gate * 0.6) * (1 - t.hush * 0.6 * (1 - rush)) };
+      if (near > 0.01 && deep < 0.44) {
+        const [x, y, unit] = middle(hole);
+        values.lens = way_ ? [...way_.core, unit * 3.6 * way_.zoom, near] : [x, y, unit * 3.6, near];
+      }
+      const tail = rush > 0.01 ? (small || level > 2 ? 2 : 3) : 1;
+      for (let i = 0; i < tail; i++) stars.draw({ ...values, dive: [...base.dive.slice(0, 2), 1, 1], warp: [rush, deep * 3 + t.time * 0.05, i] }, night);
+    }
     if (dark && gate > 0.01) {
       const reach = Math.max(...area) * 0.75;
       paint.glow({ ...base, box: [area[0] / 2 - reach, area[1] / 2 - reach, reach * 2, reach * 2], power: gate * 0.8 * t.night, slit: 1 });
     }
-    const set = pair();
-    if (!set) return;
-    const near = set.turn > 0.5 ? set.b : set.a;
-    if (dark && near.grid.box && t.sun > 0.01) {
-      const { map, box } = near.grid;
-      const [lx, ly] = vector(map);
-      const [dx, dy, dr] = map.disc || [0.5, 0.5, 0.4];
-      const out = dr * box.width * (0.5 + 0.53 * t.sun);
-      const size = Math.hypot(lx, ly);
-      const x = box.left + dx * box.width + (lx / size) * out;
-      const high = box.top + dy * box.height + (ly / size) * out + near.top - y;
-      const reach = Math.max(...area) * (small ? 0.62 : 0.5);
-      paint.glow({ ...base, box: [x - reach, high - reach, reach * 2, reach * 2], power: t.sun * t.night });
+    if (way_?.hall > 0.004 && dark) {
+      paint.cover('hall', { ...base, box: [0, 0, ...area], core: [...way_.core, Math.min(...area) / 2], hall: [way_.hall, way_.run + t.time * 0.16, way_.roll], power: t.night * smooth(0, 0.35, way_.hall), slit: smooth(0.37, 0.6, deep) });
     }
+    if (!set) return;
+    if (dark && star.power > 0.01 && t.open > 0.5) shine(base);
     if (dark && vessel && t.cruise > 0.01) {
       const { box, map } = vessel;
       const path = space.width + box.width * 2;
       const x = space.width + box.width * 0.2 - ((t.time * (small ? 11 : 19) + path * 0.42) % path);
-      const high = space.height * (small ? 0.13 : 0.2) + Math.sin(t.time * 0.09) * 8 - y;
+      const high = space.height * (small ? 0.13 : 0.2) + Math.sin(t.time * 0.09) * 8 - scrollY;
       const values = { ...base, boxA: [0, 0, box.width, box.height], moveA: [x, high], lightA: light(map), shown: t.cruise * t.night };
-      craft.draw({ ...values, cells: 1 }, hull, hull, map, null);
-      craft.draw(values, hull, hull, map, null);
+      craft.draw({ ...values, cells: 1 }, hull, hull, vessel, null);
+      craft.draw(values, hull, hull, vessel, null);
     }
-    const side = ({ grid: { box, map }, top, id }) => [box ? [box.left, box.top, box.width, box.height] : [0, 0, 1, 1], [0, top - y - (id === 'contact' ? t.lift : 0)], light(map)];
+    const side = (scene) => {
+      const { box, map } = scene.grid;
+      return [box ? [box.left, box.top, box.width, box.height] : [0, 0, 1, 1], [0, offset(scene)], light(map)];
+    };
     const [boxA, moveA, lightA] = side(set.a);
     const [boxB, moveB, lightB] = side(set.b);
-    const way = change ? 0 : WAYS.indexOf(set.b.spec().enter || 'flow');
-    if (dark && way === 1 && t.open > 0.98) {
-      const line = smooth(0.2, 0.45, set.turn) * (1 - smooth(0.78, 0.98, set.turn));
-      const slide = smooth(0.42, 0.78, set.turn);
-      const wide = area[0] * 1.5 + (boxB[2] * 2.4 - area[0] * 1.5) * slide;
-      const high = area[1] / 2 + (boxB[1] + boxB[3] / 2 + moveB[1] - area[1] / 2) * slide;
-      const x = area[0] / 2 + (boxB[0] + boxB[2] / 2 - area[0] / 2) * slide;
-      if (line > 0.01) paint.glow({ ...base, box: [x - wide / 2, high - wide / 2, wide, wide], power: line * 0.7 * t.night, core: 0 });
+    const all = { ...base, boxA, boxB, moveA, moveB, lightA, lightB, way, tilt: lean, rain: t.rain, busy: t.busy, open: t.open };
+    if (way_) Object.assign(all, { aim: way_.aim, hall: [way_.hall, way_.run, way_.roll] });
+    const form = (a, b, more) => {
+      const values = { ...all, ...more };
+      if (values.shown < 0.01) return;
+      if (dark && level < 6 && deep < 0.2 && t.open > 0.98 && (values.turn < 0.42 || values.turn > 0.6)) main.draw({ ...values, cells: 1 }, a.slot, b.slot, a.grid, b.grid);
+      main.draw(values, a.slot, b.slot, a.grid, b.grid);
+    };
+    const away = ({ grid: { box } }, [, down]) => box && (down + box.top > area[1] + 60 || down + box.top + box.height < -60);
+    if (way === 1 && set.a !== set.b) {
+      if (way_ ? way_.fade > 0.01 || way_.hall > 0.004 : !away(set.a, moveA)) form(set.a, set.a, { turn: 0, way: 0 });
+      if (!away(set.b, moveB)) form(set.b, set.b, { turn: 0, way: 0, boxA: boxB, moveA: moveB, lightA: lightB, hall: [0, 0, 0], dive: [0, 0, 1, 1] });
+    } else if (!way_ || way_.fade > 0.01 || way_.hall > 0.004) form(set.a, set.b, { turn: set.turn, shown: 1 - 0.72 * hushed(set) });
+    const host = loose.live && deep < 0.1 && order.find((scene) => scene.id === owner);
+    if (host) dust.draw({ ...base, moveA: [0, offset(host)], shown: 1 - deep * 10 }, motes.load(loose));
+    if (doom) drown(base, doom, hole);
+    if (way_ && dark && deep > 0.4) {
+      const reach = Math.max(...area) * (0.32 + 0.3 * smooth(0.5, 0.75, deep));
+      const power = smooth(0.4, 0.56, deep) * (1 - smooth(0.66, 0.84, deep)) * t.night;
+      if (power > 0.01) paint.glow({ ...base, box: [way_.core[0] - reach, way_.core[1] - reach, reach * 2, reach * 2], power });
     }
-    const shown = 1 - Math.max(...[[set.a, set.turn], [set.b, 1 - set.turn]].map(([scene, away]) => (scene.spec().covers && t.open > 0.98 ? 1 - smooth(0.02, 0.2, away) : 0)));
-    if (shown < 0.01) return;
-    const values = { ...base, boxA, boxB, moveA, moveB, lightA, lightB, turn: set.turn, way, tilt: lean, rain: t.rain, busy: t.busy, open: t.open, burn: t.burn, shown };
-    if (dark && t.open > 0.98 && (set.turn < 0.4 || set.turn > 0.6)) main.draw({ ...values, cells: 1 }, set.a.slot, set.b.slot, set.a.grid.map, set.b.grid.map);
-    main.draw(values, set.a.slot, set.b.slot, set.a.grid.map, set.b.grid.map);
   };
 
   const giveUp = () => {
@@ -575,11 +652,22 @@ function start() {
     paint = null;
     change = null;
     ({ stops, paper } = goal);
+    settle();
     canvas = document.createElement('canvas');
     holder.replaceChildren(canvas);
     ratio = Math.min(devicePixelRatio, 1.5);
     fit();
+    measure();
     print();
+  };
+
+  const settle = () => {
+    const ids = [...document.querySelectorAll('.deck .screen')].map((el) => el.id);
+    const line = scrollY + innerHeight * 0.45;
+    const here = ids.filter((id) => landing(id) <= line).at(-1) || ids[0];
+    const past = Math.min(scrollY - landing(here), innerHeight * 0.4);
+    document.documentElement.dataset.still = '';
+    if (known && document.querySelector('.page.is-ready')) scrollTo({ top: landing(here) + past, behavior: 'instant' });
   };
 
   const ease = (key, to, rate) => {
@@ -590,7 +678,7 @@ function start() {
     frame = 0;
     if (!paint || paused) return;
     const gap = Math.min(at - last, 100);
-    const quick = at < lively || change || t.opening || t.open < 0.99 || t.speed > 0 || t.busy > 0.05;
+    const quick = at < lively || change || t.opening || t.open < 0.99 || t.busy > 0.05 || loose.live || (t.sunk > 0 && t.sunk < 1) || (t.dive > 0.002 && t.dive < 0.98);
     if ((!quick || half) && at - drawn < 30) {
       frame = requestAnimationFrame(tick);
       return;
@@ -622,28 +710,36 @@ function start() {
     const clear = t.open > 0.75 ? 1 : 0;
     ease('busy', t.busyGoal, soft);
     ease('night', look.paper === 'space' ? 1 : 0, 1 - Math.exp(-step * 7));
-    ease('hush', spec.ship ? 1 - close : 1, soft);
+    ease('hush', spec.ship || spec.sky ? 1 - close : 1, soft);
+
     const shift = 1 - Math.exp(-step * 7);
     stops = stops.map((stop, i) => stop.map((v, c) => v + (goal.stops[i][c] - v) * shift));
     paper = paper.map((v, c) => v + (goal.paper[c] - v) * shift);
-    const sunny = spec.sun && !change ? close * clear : 0;
-    ease('sun', sunny, 1 - Math.exp(-step * (sunny > t.sun ? 1.6 : 7)));
+    ease('sun', clear && !change ? 1 : 0, 1 - Math.exp(-step * (change ? 7 : 1.6)));
     const cruising = spec.ship ? close * clear : 0;
     ease('cruise', cruising, 1 - Math.exp(-step * (cruising > t.cruise ? 1.4 : 9)));
     lean[0] += (leanGoal[0] + (small ? Math.sin(t.time * 0.5) * 0.1 : 0) - lean[0]) * (1 - Math.exp(-step * 3.4));
     lean[1] += (leanGoal[1] - lean[1]) * (1 - Math.exp(-step * 3.4));
-    if (t.speed > 0) {
-      t.burn = Math.min(1, t.burn + step * 1.6);
-      if (t.burn > 0.7) {
-        t.speed += step * 520;
-        t.lift += t.speed * step;
-      }
-      if (t.lift > space.height * 1.7) t.speed = 0;
-    } else if (t.lift && near?.id !== 'contact') t.lift = t.burn = 0;
+    const set = pair();
+    if (set) guide(set);
+    sink(step);
+    sail(step);
+    if (hover.touch && at - hover.at > 260) hover.inside = false;
+    const glare = swallow(t.sunk);
+    ease('flare', glare, 1 - Math.exp(-step * (glare > t.flare ? 5 : 0.9)));
+    ease('spark', 0, 1 - Math.exp(-step * 0.7));
+    hover.force += ((hover.inside && near?.grid?.kind === 'hole' ? 1 : 0) - hover.force) * (1 - Math.exp(-step * 4));
+    if (loose.live) {
+      const { grid } = order.find((scene) => scene.id === owner) || {};
+      const box = grid?.box || { left: 0, top: 0, width: ACROSS, height: 0 };
+      const eaten = loose.step(step, { x: box.left + box.width / 2, y: box.top + box.height / 2, unit: box.width / ACROSS, tint: (tone) => ramp(stops, tone) });
+      const key = grid?.kind === 'station' ? 'spark' : 'flare';
+      t[key] = Math.min(1, t[key] + eaten * 0.035);
+    }
     draw();
     tell();
     drawn = at;
-    if (quick) slow = gap > (half ? 48 : 27) ? slow + (gap > 60 ? 3 : 1) : Math.max(0, slow - 0.4);
+    if (quick) slow = gap > (half ? 84 : 27) ? slow + (gap > 60 ? 3 : 1) : Math.max(0, slow - 0.4);
     if (slow > 14) {
       slow = 0;
       level++;
@@ -656,20 +752,6 @@ function start() {
     }
     if (at < awake) frame = requestAnimationFrame(tick);
   };
-
-  const toneOf = ({ map, box, b, cb }, i, sun) => {
-    const x = clamp(((b[i * 4] - box.left) / box.width) * map.width, 0, map.width - 1) | 0;
-    const y = clamp(((b[i * 4 + 1] - box.top) / box.height) * map.height, 0, map.height - 1) | 0;
-    const at = (y * map.width + x) * 4;
-    const nx = map.data[at + 2] / 127.5 - 1;
-    const ny = map.data[at + 3] / 127.5 - 1;
-    const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-    const flat = Math.hypot(sun[0], sun[1]) * (Math.hypot(nx, ny) + 1e-4);
-    const rim = Math.pow(Math.max(0, (nx * sun[0] + ny * sun[1]) / flat), 5) * clamp((0.4 - nz) / 0.35, 0, 1);
-    return cb[i * 4 + 1] / 255 + (Math.max(0, nx * sun[0] + ny * sun[1] + nz * sun[2]) - sun[2]) * 0.8 + rim * 0.4;
-  };
-
-  const css = (tone, alpha = 1) => `rgb(${ramp(stops, clamp(tone, 0, 1)).map((v) => Math.round(v * 255)).join(' ')} / ${alpha})`;
 
   const sheet = (own, height) => {
     own.width = Math.round(space.width * ratio);
@@ -687,14 +769,14 @@ function start() {
     const { b, cb } = sky(space, small ? 120 : 280);
     for (let i = 0; i < b.length / 4; i++) {
       if (!cb[i * 4]) continue;
-      pen.fillStyle = css(0.35 + (cb[i * 4 + 1] / 255) * 0.6, 0.7);
+      pen.fillStyle = css(stops, 0.35 + (cb[i * 4 + 1] / 255) * 0.6, 0.7);
       pen.fillRect(b[i * 4], b[i * 4 + 1], b[i * 4 + 3] * 0.6, b[i * 4 + 3] * 0.6);
     }
   };
 
   const still = ({ grid, spec, top, id }) => {
     let own = prints.querySelector(`[data-of="${id}"]`);
-    if (!grid?.map || spec().covers) return own?.remove();
+    if (!grid?.box) return own?.remove();
     if (!own) {
       own = document.createElement('canvas');
       own.dataset.of = id;
@@ -702,39 +784,35 @@ function start() {
       if (!calm.matches) own.animate({ opacity: [0, 1] }, 300);
     }
     const dark = look.paper === 'space';
-    const { map, box, b, cb, size } = grid;
+    const { map, box } = grid;
     const tall = Math.max(space.height, box.top + box.height + 20);
     Object.assign(own.style, { top: `${top}px`, width: `${space.width}px`, height: `${tall}px` });
     const pen = sheet(own, tall);
     const sun = light(map);
-    if (spec().sun && dark) {
+    if (spec().star === 'rim' && dark) {
       const [dx, dy, dr] = map.disc || [0.5, 0.5, 0.4];
       const x = box.left + (dx + sun[0] * dr * 1.08) * box.width;
       const y = box.top + dy * box.height + sun[1] * dr * 1.08 * box.width;
-      const glow = pen.createRadialGradient(x, y, 0, x, y, box.width * 0.9);
-      [[0, '#fff'], [0.035, '#fff'], [0.06, css(0.7, 0.5)], [0.3, css(0.6, 0.12)], [1, css(0.6, 0)]].forEach(([stop, tone]) => glow.addColorStop(stop, tone));
+      const glow = pen.createRadialGradient(x, y, 0, x, y, space.width * 0.4);
+      [[0, '#fff'], [0.035, '#fff'], [0.06, css(stops, 0.7, 0.5)], [0.3, css(stops, 0.6, 0.12)], [1, css(stops, 0.6, 0)]].forEach(([stop, tone]) => glow.addColorStop(stop, tone));
       pen.fillStyle = glow;
       pen.fillRect(0, 0, space.width, tall);
     }
-    pen.font = `700 ${size * 0.92}px 'Martian Mono', monospace`;
-    pen.textAlign = 'center';
-    pen.textBaseline = 'middle';
-    const marks = [];
-    for (let j = 0; j < count * 4; j += 4) if (cb[j + 3] > 20 && cb[j] < 128) marks.push(j);
-    if (dark) {
-      pen.fillStyle = papers.space[0];
-      for (const j of marks) pen.fillRect(b[j] - b[j + 3] * 0.31, b[j + 1] - b[j + 3] * 0.48, b[j + 3] * 0.62, b[j + 3] * 0.96);
-    }
-    for (const j of marks) {
-      pen.fillStyle = css(toneOf(grid, j / 4, sun));
-      pen.fillText(seed[j + 2] < 0.74 ? (seed[j + 2] < 0.37 ? '0' : '1') : GLYPHS[2 + ((seed[j + 3] * 13) | 0)], b[j], b[j + 1]);
-    }
+    stamp(pen, grid, { stops, sun, back: dark && papers.space[0], letter: (j) => pick(seed[j + 2], seed[j + 3]) });
   };
 
+  let sheets = 0;
   const print = () => {
+    const mine = ++sheets;
     heaven();
-    order.forEach(still);
     tell();
+    const left = [...order].sort((a, b) => Math.abs(a.top - scrollY) - Math.abs(b.top - scrollY));
+    const next = () => {
+      if (mine !== sheets || paint || !left.length) return;
+      still(left.shift());
+      setTimeout(next, 30);
+    };
+    next();
   };
 
   const turn = (scene, made) => {
@@ -798,16 +876,24 @@ function start() {
       main = made.group(count, seed);
       stars = made.group(small ? 150 : 380, seeds(small ? 150 : 380));
       craft = made.group(1100, seeds(1100));
+      const many = loose.b.length / 4;
+      const chance = seeds(many);
+      dust = made.group(many, chance);
+      Object.assign(torn, { b: new Float32Array(many * 4), cb: new Uint8Array(many * 4), seeds: Array.from({ length: many }, (_, i) => [((i * 0.618034) % 1), chance[i * 4], chance[i * 4 + 2], (chance[i * 4] * 7.3) % 1]) });
       night = stars.slot();
       hull = craft.slot();
+      motes = dust.slot();
+      shreds = dust.slot();
       canvas.addEventListener('webglcontextlost', () => paint && giveUp());
     } else {
+      settle();
       await document.fonts.load("700 48px 'Martian Mono'", GLYPHS).catch(() => {});
       canvas = document.createElement('canvas');
       holder.replaceChildren(canvas);
       ratio = sharp = Math.min(devicePixelRatio, 1.5);
     }
     fit();
+    measure();
     if (!made) heaven();
     if (t.open < 1) stay(20, 20);
     return Boolean(made);
@@ -819,17 +905,40 @@ function start() {
     wait = setTimeout(review, 140);
   });
   addEventListener('scroll', () => stay(75, 0.3), { passive: true });
+  const feel = (x, y, at, touch) => {
+    const gap = clamp(at - hover.at, 8, 120) / 1000;
+    const fresh = at - hover.at > 200;
+    const [dx, dy] = fresh ? [0, 0] : [x - hover.x, y - hover.y];
+    hover.vx += (dx / gap - hover.vx) * 0.4;
+    hover.vy += (dy / gap - hover.vy) * 0.4;
+    Object.assign(hover, { x, y, at, touch, path: hover.path + Math.hypot(dx, dy) });
+    const many = Math.min(3, Math.floor(hover.path / 15));
+    if (many || fresh) hover.path = 0;
+    fling(x, y, touch && fresh ? 14 : many);
+  };
   addEventListener(
     'pointermove',
     (e) => {
       if (e.pointerType === 'touch') return;
       leanGoal[0] = clamp(e.clientX / space.width - 0.5, -0.5, 0.5) * 0.62;
       leanGoal[1] = clamp(e.clientY / space.height - 0.5, -0.5, 0.5) * 0.5;
+      feel(e.clientX, e.clientY, performance.now(), false);
       stay(75, 0.9);
     },
     { passive: true }
   );
-  for (const kind of ['keydown', 'touchstart']) addEventListener(kind, () => stay(75), { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => (hover.inside = false));
+  for (const kind of ['touchstart', 'touchmove']) {
+    addEventListener(
+      kind,
+      ({ touches: [{ clientX, clientY }] }) => {
+        feel(clientX, clientY, performance.now(), true);
+        stay(75, 0.3);
+      },
+      { passive: true }
+    );
+  }
+  addEventListener('keydown', () => stay(75), { passive: true });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       cancelAnimationFrame(frame);
@@ -843,6 +952,14 @@ function start() {
     look,
     review,
     watch: (el) => watch.observe(el),
+    fly(own) {
+      pilot = own;
+      review();
+      return () => {
+        if (pilot === own) pilot = null;
+        review();
+      };
+    },
     join(id, spec) {
       const scene = { id, spec, section: () => document.getElementById(id), grid: null };
       scenes.set(id, scene);
@@ -878,9 +995,17 @@ function start() {
       t.busyGoal = on ? 1 : 0;
       stay(75, on ? 25 : 1.5);
     },
-    launch() {
-      if (!paint || t.speed) return;
-      t.speed = 1;
+    send(id, { left, top, width, height }) {
+      const scene = scenes.get(id);
+      if (!paint || !scene?.grid?.box) return;
+      const { box } = scene.grid;
+      loose.clear();
+      owner = id;
+      const goal = [box.left + box.width / 2, box.top + box.height / 2];
+      for (let i = 0; i < (small ? 90 : 170); i++) {
+        const x = Math.random();
+        loose.add({ x: left + width * x, y: top + height * Math.random() - offset(scene), goal, lift: 20 + Math.random() * space.height * 0.2, age: -x * 0.7 - Math.random() * 0.4, life: 1 + Math.random() * 0.6, size: glyph });
+      }
       stay(75, 6);
     },
     dress(next) {
@@ -892,7 +1017,7 @@ function start() {
       stay(75, 1);
     },
     get state() {
-      return { still: known && !paint, level, ratio, half, at: t.at, goal: goalAt(), open: t.open, order: order.map(({ id, top, leave, arrive, grid }) => [id, top, leave, arrive, Boolean(grid)]) };
+      return { still: known && !paint, level, ratio, half, dive: t.dive, at: t.at, goal: goalAt(), open: t.open, order: order.map(({ id, top, leave, arrive, grid }) => [id, top, leave, arrive, Boolean(grid)]) };
     }
   };
 }

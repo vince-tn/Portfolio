@@ -1,9 +1,8 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Screen from './Screen';
 import Television from './Television';
 import Room from './Room';
-import useCode from '../lib/useCode';
 import { code } from '../lib/code';
 import { snow } from '../lib/snow';
 import './About.css';
@@ -42,9 +41,11 @@ function rush(el, target, time) {
   };
 }
 
-function About({ id, active, near, inside, onInside, lit }) {
+function About({ id, active, near, inside, onInside, lit, colour, led }) {
   const [on, setOn] = useState(false);
   const [open, setOpen] = useState(inside);
+  const lead = useRef(null);
+  const far = useRef(null);
   const set = useRef(null);
   const glass = useRef(null);
   const flood = useRef(null);
@@ -53,11 +54,30 @@ function About({ id, active, near, inside, onInside, lit }) {
   const here = useRef(active);
   here.current = active;
 
-  const show = useCallback((shown) => {
-    set.current?.style.setProperty('--power', shown);
-    setOn(shown > 0.9);
+  useLayoutEffect(() => {
+    const show = (deep) => {
+      const p = Math.min(1, Math.max(0, (deep - 0.58) / 0.42));
+      const left = (1 - p) ** 2.1;
+      far.current.style.transform = p < 1 ? `scale(${1 / (1 + 34 * left)})` : '';
+      far.current.style.opacity = Math.max(0.004, Math.min(1, p * 5));
+      far.current.style.pointerEvents = p > 0.5 ? '' : 'none';
+      lead.current.style.opacity = Math.min(1, Math.max(0, (p - 0.9) * 10));
+      setOn(deep > 0.03);
+    };
+    return code().fly({ glass, show });
+  }, [led]);
+
+  useLayoutEffect(() => {
+    const el = far.current;
+    const aim = () => {
+      const tv = glass.current.parentElement;
+      el.style.transformOrigin = `50% ${set.current.offsetTop + tv.offsetTop + tv.offsetHeight / 2}px`;
+    };
+    const watch = new ResizeObserver(aim);
+    watch.observe(el);
+    watch.observe(set.current);
+    return () => watch.disconnect();
   }, []);
-  useCode(id, glass, { type: 'logo', enter: 'line', hold: 0.16, show });
 
   const wash = useCallback((light, before, after) => {
     const el = flood.current;
@@ -74,7 +94,7 @@ function About({ id, active, near, inside, onInside, lit }) {
     flying.current = true;
     code().rest(true);
     const flight = rush(set.current, glass.current, 760);
-    const words = [...set.current.parentElement.children].filter((el) => el !== set.current).map((el) => el.animate({ opacity: [1, 0] }, { duration: 260, fill: 'forwards' }));
+    const words = lead.current.animate({ opacity: [1, 0] }, { duration: 260, fill: 'forwards' });
     await sleep(330);
     if (here.current) {
       wash(true, 400, 620);
@@ -85,7 +105,7 @@ function About({ id, active, near, inside, onInside, lit }) {
       await flight.finished;
     } else code().rest(false);
     flight.cancel();
-    words.forEach((word) => word.cancel());
+    words.cancel();
     flying.current = false;
   }, [onInside, wash]);
 
@@ -112,22 +132,21 @@ function About({ id, active, near, inside, onInside, lit }) {
 
   return (
     <Screen id={id} label="About" className={`about${lit ? ' is-lit' : ''}`}>
-      <div className="about-lead">
+      <div className="about-lead" ref={lead}>
         <h2>About</h2>
         <p>I&apos;m a full stack developer from the Philippines. I build web apps from the interface to the database, and I run the servers they live on.</p>
       </div>
-      <div className="set" ref={set}>
-        {near && (
-          <picture>
-            <source media={tall} srcSet={`/art/${lit ? 'day' : 'night'}-tall.webp`} />
-            <img src={`/art/${lit ? 'day' : 'night'}.webp`} alt="" decoding="async" />
-          </picture>
-        )}
-        <Television on={on && active} label="More about me, on the television" onClick={enter} glass={glass} />
+      <div className="far" ref={far}>
+        <div className="set" ref={set}>
+          {near && (
+            <picture>
+              <source media={tall} srcSet={`/art/${lit ? 'day' : 'night'}-tall.webp`} />
+              <img src={`/art/${lit ? 'day' : 'night'}.webp`} alt="" decoding="async" />
+            </picture>
+          )}
+          <Television on={on && near} onClick={enter} glass={glass} colour={colour} />
+        </div>
       </div>
-      <button className="turn" type="button" onClick={enter}>
-        More about me
-      </button>
       {(near || open) &&
         createPortal(
           <>

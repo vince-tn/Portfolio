@@ -1,9 +1,10 @@
 .ask {
   position: relative;
-  margin-top: clamp(18px, 3.4svh, 34px);
-  font-family: var(--mono);
+  flex: 0 1 28rem;
+  min-width: 0;
+  margin-right: auto;
+  font: 400 clamp(1rem, 1.25vw, 1.375rem) / 1.4 var(--mono);
   font-stretch: 80%;
-  letter-spacing: -0.02em;
   opacity: 0;
   visibility: hidden;
 }
@@ -14,75 +15,49 @@
   transition: opacity 0.4s;
 }
 
-.talk {
-  max-height: 34svh;
-  overflow-y: auto;
-  font-size: 0.94em;
-  line-height: 1.5;
-  scrollbar-width: none;
-}
-
-.talk:not(:empty) {
-  margin-bottom: 1.1em;
-}
-
-.said {
-  color: var(--soft);
-}
-
-.said::before {
-  content: '> ';
-}
-
-.reply small {
-  display: block;
-  margin-top: 0.4em;
-  color: var(--soft);
-  font-size: 0.82em;
-}
-
 .ask form {
   display: flex;
   align-items: center;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  background: color-mix(in srgb, var(--field) 82%, transparent);
-}
-
-.ask form:focus-within {
-  border-color: var(--accent);
-}
-
-.lens {
-  flex: none;
-  width: 2em;
-  height: 2em;
-  margin: 0 -0.64em 0 0.36em;
-  background: url('/art/lens.webp') center / contain;
-}
-
-.lens.is-busy {
-  animation: watch 0.9s ease-in-out infinite alternate;
-}
-
-@keyframes watch {
-  to {
-    scale: 1.5;
-  }
+  gap: 0.8em;
 }
 
 .line {
+  --at: var(--idle, 0);
+  --slide: 0px;
   position: relative;
   flex: 1;
   min-width: 0;
+  height: 2.4em;
   overflow: hidden;
-  font-size: max(16px, 0.94em);
   cursor: text;
+  contain: layout paint style;
+}
+
+.line::after {
+  position: absolute;
+  inset: auto 0 0.1em;
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  content: '';
+  opacity: 0.45;
+  scale: 0.42 1;
+  transform-origin: 0 0;
+  transition:
+    scale 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.3s;
+}
+
+.line:hover::after,
+.is-typing .line::after {
+  opacity: 1;
+  scale: 1 1;
 }
 
 .line input {
   display: block;
   width: 100%;
-  padding: 0.95em 0.9em;
+  height: 100%;
+  padding: 0 1ch 0 0;
   border: 0;
   border-radius: 0;
   outline: 0;
@@ -97,58 +72,122 @@
 .line .hint {
   position: absolute;
   top: 0;
-  left: 0.9em;
+  left: 0;
   color: var(--soft);
-  line-height: 3.35em;
+  line-height: 2.4em;
   letter-spacing: 0;
   white-space: pre;
   pointer-events: none;
 }
 
+.line .hint.is-name {
+  color: var(--ink);
+}
+
 .line .cursor {
   position: absolute;
   top: 50%;
-  left: calc(0.9em + var(--at) * 1ch - var(--slide));
+  left: calc(var(--at) * 1ch - var(--slide));
   width: 1ch;
-  height: 1.25em;
-  margin: -0.625em 0 0 1px;
-  letter-spacing: 0;
-  opacity: 0.8;
+  height: 1.2em;
+  margin: -0.6em 0 0 1px;
+  opacity: 0.85;
   pointer-events: none;
 }
 
-.ask form button {
-  align-self: stretch;
-  min-width: 5em;
-  padding: 0 1.2em;
-  background: var(--accent);
-  color: var(--paper);
-  font-weight: 600;
-  font-stretch: inherit;
-  letter-spacing: inherit;
-}
-
-.ask form button:hover {
-  background: var(--ink);
-}
-
-.reset {
-  position: absolute;
-  top: 100%;
-  left: 0;
+.ask-send {
+  flex: none;
   padding: 0.5em 0;
-  font-size: 0.8125rem;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
+  color: var(--accent);
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
 }
 
-.reset:hover {
-  color: var(--accent);
+.ask-send.is-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ask-send:hover {
+  color: var(--ink);
+}
+
+.lens {
+  flex: none;
+  width: 1.9em;
+  height: 1.9em;
+  background: url('/art/lens.webp') center / contain;
+  animation: watch 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes watch {
+  to {
+    scale: 1.5;
+  }
+}
+
+.talk {
+  position: absolute;
+  top: calc(100% + 0.7em);
+  left: -1.1em;
+  width: min(30rem, 100vw - 2 * var(--edge) + 1.1em);
+  max-height: 46svh;
+  padding: 0.9em 1.1em 1.1em;
+  overflow-y: auto;
+  background: var(--field);
+  font-size: 0.94em;
+  line-height: 1.5;
+  scrollbar-width: none;
+}
+
+.talk:empty {
+  display: none;
+}
+
+.said {
+  margin-bottom: 0.5em;
+  color: var(--soft);
+}
+
+.said::before {
+  content: '> ';
+}
+
+.reply small {
+  display: block;
+  margin-top: 0.6em;
+  color: var(--soft);
+  font-size: 0.82em;
+}
+
+@media (max-aspect-ratio: 1/1) and (max-width: 700px) {
+  .ask {
+    font-size: 1rem;
+  }
+
+  .line {
+    height: 2em;
+  }
+
+  .line .hint {
+    line-height: 2em;
+  }
+
+  .talk {
+    top: calc(100% + 2.6rem);
+    left: calc(-1 * var(--mark));
+    width: calc(100vw - 2 * var(--edge));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lens.is-busy {
+  .lens {
     animation: none;
+  }
+
+  .line::after {
+    transition: none;
   }
 }

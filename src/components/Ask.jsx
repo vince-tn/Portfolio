@@ -6,8 +6,10 @@ import './Ask.css';
 
 const load = () => import('../lib/understand');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const HINT = 'Ask, or type rocket';
-const lines = ['What has Paul built?', 'Draw a rocket', 'Make it gold', 'Who is Paul?', HINT];
+const NAME = 'Paul Alcantara';
+const HINT = 'Ask or type a change';
+const lines = ['Ask what Paul built', 'Type “draw a rocket”', 'Type “make it gold”', 'Ask who Paul is', 'Type “show his work”'];
+const silent = { said: '', reply: '', written: false };
 const problems = {
   429: 'That’s a lot of messages. Wait a minute, then try again.',
   off: 'I can’t answer questions right now. You can still type a shape or a change, or ask Paul under Contact.',
@@ -31,49 +33,59 @@ async function answer(message, history, settings, shape) {
   return response.json();
 }
 
-function useHint(play) {
-  const [hint, setHint] = useState('');
+function useIdle(play) {
+  const text = useRef(null);
+  const line = useRef(null);
   useEffect(() => {
     if (!play) return;
+    const put = (words, name) => {
+      if (!text.current) return;
+      text.current.textContent = words;
+      text.current.classList.toggle('is-name', name);
+      line.current.style.setProperty('--idle', words.length);
+    };
     if (calm.matches) {
-      setHint(HINT);
+      put(HINT, false);
       return;
     }
     let timer = 0;
-    let line = 0;
+    let turn = 0;
     let at = 0;
     let back = false;
     const step = () => {
-      const text = lines[line];
+      const name = turn % 2 === 0;
+      const words = name ? NAME : lines[((turn - 1) / 2) % lines.length];
       at += back ? -1 : 1;
-      setHint(text.slice(0, at));
-      let next = back ? 22 : 62;
-      if (!back && at === text.length) {
-        if (line === lines.length - 1) return;
+      put(words.slice(0, at), name);
+      let next = back ? 26 : 58 + Math.random() * 46;
+      if (!back && at === words.length) {
         back = true;
-        next = 1900;
+        next = name ? 3200 : 2500;
       } else if (back && at === 0) {
         back = false;
-        line++;
-        next = 320;
+        turn++;
+        next = 380;
       }
       timer = setTimeout(step, next);
     };
     timer = setTimeout(step, 700);
     return () => clearTimeout(timer);
   }, [play]);
-  return hint;
+  return [text, line];
 }
 
-export default function Ask({ active, open, settings, shape, changed, act }) {
-  const [talk, setTalk] = useState({ said: '', reply: '', written: false });
+export default function Ask({ open, settings, shape, act }) {
+  const [talk, setTalk] = useState(silent);
   const [busy, setBusy] = useState(false);
   const [value, setValue] = useState('');
   const [caret, setCaret] = useState({ at: 0, slide: 0, range: false });
   const [focused, setFocused] = useState(false);
   const history = useRef([]);
+  const whole = useRef(null);
   const box = useRef(null);
-  const hint = useHint(open && active && !focused && !value && !talk.reply && !busy);
+  const typing = focused || Boolean(value);
+  const [text, line] = useIdle(open && !typing && !busy);
+  const { said, reply, written } = talk;
 
   const track = useCallback(() => {
     requestAnimationFrame(() => {
@@ -83,7 +95,7 @@ export default function Ask({ active, open, settings, shape, changed, act }) {
   }, []);
 
   useEffect(() => {
-    if (!open || !active) return;
+    if (!open) return;
     const onKey = (e) => {
       if (e.key.length !== 1 || e.key === ' ' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
       if (e.target.closest?.('input, textarea, select')) return;
@@ -91,7 +103,24 @@ export default function Ask({ active, open, settings, shape, changed, act }) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [open, active]);
+  }, [open]);
+
+  useEffect(() => {
+    if (!said || busy) return;
+    const close = () => setTalk(silent);
+    const onPress = ({ target }) => !whole.current.contains(target) && close();
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      close();
+    };
+    addEventListener('pointerdown', onPress);
+    addEventListener('keydown', onKey, true);
+    return () => {
+      removeEventListener('pointerdown', onPress);
+      removeEventListener('keydown', onKey, true);
+    };
+  }, [said, busy]);
 
   const finish = (message, result, { remember = true, written = false } = {}) => {
     setTalk({ said: message, reply: result.reply, written });
@@ -132,23 +161,10 @@ export default function Ask({ active, open, settings, shape, changed, act }) {
     }
   };
 
-  const { said, reply, written } = talk;
-  const typing = focused || value;
   return (
-    <div className={`ask${open ? ' is-open' : ''}`}>
-      <div className="talk" role="status">
-        {said && <p className="said">{said}</p>}
-        {busy && <p className="reply">Thinking<b className="cursor" /></p>}
-        {reply && (
-          <p className="reply">
-            <Typed key={said + reply} text={reply} speed={Math.max(6, Math.min(24, 1500 / reply.length))} />
-            {written && <small>Answered by AI. It can be wrong.</small>}
-          </p>
-        )}
-      </div>
+    <div className={`ask${open ? ' is-open' : ''}${typing ? ' is-typing' : ''}`} ref={whole}>
       <form onSubmit={submit}>
-        <i className={`lens${busy ? ' is-busy' : ''}`} aria-hidden="true" />
-        <label className="line">
+        <label className="line" ref={line} style={typing ? { '--at': caret.at, '--slide': `${caret.slide}px` } : undefined}>
           <input
             ref={box}
             type="text"
@@ -174,25 +190,33 @@ export default function Ask({ active, open, settings, shape, changed, act }) {
             }}
             onBlur={() => setFocused(false)}
           />
-          {!value && <span className="hint" aria-hidden="true">{focused ? HINT : hint}</span>}
-          {!caret.range && <b className="cursor" aria-hidden="true" style={{ '--at': typing ? caret.at : hint.length, '--slide': `${typing ? caret.slide : 0}px` }} />}
+          {!typing && <span className="hint" aria-hidden="true" ref={text} />}
+          {focused && !value && <span className="hint" aria-hidden="true">{HINT}</span>}
+          {!caret.range && <b className="cursor" aria-hidden="true" />}
         </label>
-        <button type="submit" disabled={busy}>
-          {busy ? 'Wait' : 'Send'}
-        </button>
+        {busy ? (
+          <i className="lens" aria-hidden="true" />
+        ) : (
+          <button type="submit" tabIndex={value ? 0 : -1} aria-hidden={value ? undefined : 'true'} className={value ? 'ask-send is-on' : 'ask-send'}>
+            Send
+          </button>
+        )}
       </form>
-      {changed && (
-        <button
-          className="reset"
-          type="button"
-          onClick={() => {
-            act([{ do: 'reset', value: '' }]);
-            setTalk({ said: '', reply: '', written: false });
-          }}
-        >
-          Reset page
-        </button>
-      )}
+      <div className="talk" role="status">
+        {said && <p className="said">{said}</p>}
+        {busy && (
+          <p className="reply">
+            Thinking
+            <b className="cursor" />
+          </p>
+        )}
+        {reply && (
+          <p className="reply">
+            <Typed key={said + reply} text={reply} speed={Math.max(6, Math.min(24, 1500 / reply.length))} />
+            {written && <small>Answered by AI. It can be wrong.</small>}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { codes, papers } from './colours.js';
 
-export const sections = ['work', 'about', 'skills', 'contact'];
+export const sections = ['skills', 'about', 'work', 'contact'];
 
 export const defaults = {
   background: 'space',

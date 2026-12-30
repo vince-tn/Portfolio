@@ -50,7 +50,7 @@ function ask(job, ...args) {
 
 export function gather({ type, value, sit, sink = 1, parts, box: given }, { width, height }, total, glyph) {
   const box = given || { ...parts[0], height: parts[0].height * sink };
-  return ask('make', { type, value, sit, box, rects: type === 'wall' ? parts : null }, { width, height }, total, glyph);
+  return ask('make', { type, value, sit, box }, { width, height }, total, glyph);
 }
 
 export const single = (type, value) => ask('single', type, value);

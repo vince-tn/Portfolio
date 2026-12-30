@@ -1,69 +1,108 @@
 .contact {
   display: grid;
-  grid-template-columns: minmax(max-content, 5fr) minmax(0, 6fr) minmax(0, 3fr);
-  align-items: safe center;
-  gap: 4vw;
-}
-
-[data-sides='swapped'] .contact-stage {
-  order: -1;
+  align-items: center;
 }
 
 .contact-stage {
-  align-self: stretch;
-  margin-bottom: calc(clamp(0px, 4svh, 36px) - var(--foot));
+  position: absolute;
+  top: calc(var(--head) * 0.8);
+  right: 0;
+  bottom: 2svh;
+  width: 50vw;
 }
 
-.ways {
+[data-sides='swapped'] .contact-stage {
+  right: auto;
+  left: 0;
+}
+
+[data-sides='swapped'] .contact-text {
+  justify-self: end;
+}
+
+.contact-text {
+  position: relative;
+  width: min(44vw, 42rem);
+}
+
+.letter {
   display: grid;
-  gap: calc(0.7em * var(--air));
+  justify-items: start;
+  gap: 1.05em;
   margin-top: 1.7em;
-}
-
-.ways a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7em;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.contact form {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.1em 1em;
-}
-
-.contact .wide {
-  grid-column: 1 / -1;
-}
-
-.contact label {
-  color: var(--accent);
-  font: 400 0.88em / 1.4 var(--mono);
+  font: 400 clamp(1.125rem, min(1.72vw, 3.2svh), 2rem) / 1.5 var(--mono);
   font-stretch: 80%;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 
-.contact input,
-.contact textarea {
-  display: block;
-  width: 100%;
-  margin-top: 0.5em;
-  padding: 0.75em 0.9em;
-  border: 1px solid color-mix(in srgb, var(--soft) 34%, transparent);
+.letter > p {
+  max-width: 100%;
+}
+
+.blank {
+  position: relative;
+  display: inline-grid;
+  max-width: 100%;
+  vertical-align: bottom;
+  color: var(--accent);
+}
+
+.blank-size,
+.blank input,
+.blank textarea {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
   border-radius: 0;
-  background: color-mix(in srgb, var(--field) 82%, transparent);
-  color: var(--ink);
-  font: 400 max(16px, 1.1em) / 1.45 'Host Grotesk', sans-serif;
-  letter-spacing: 0;
-  resize: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-stretch: inherit;
+  letter-spacing: inherit;
 }
 
-.contact input:focus,
-.contact textarea:focus {
-  border-color: var(--accent);
+.blank-size {
+  overflow: hidden;
+  padding-right: 0.12em;
+  visibility: hidden;
+  white-space: pre;
+}
+
+.blank input,
+.blank textarea {
+  width: 100%;
   outline: 0;
+  caret-color: var(--ink);
+}
+
+.blank ::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.blank :focus {
+  border-bottom-color: var(--accent);
+  box-shadow: 0 1px var(--accent);
+}
+
+.blank.is-long {
+  display: grid;
+  width: 100%;
+}
+
+.is-long .blank-size {
+  max-height: 6em;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.is-long textarea {
+  height: 100%;
+  overflow-y: auto;
+  resize: none;
+  scrollbar-width: none;
 }
 
 .contact .trap {
@@ -75,15 +114,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.8em 1.2em;
+  gap: 0.6em 1em;
+  margin-top: 0.5em;
 }
 
 .send button {
-  padding: 0.85em 1.5em;
+  padding: 0.7em 1.3em;
   background: var(--accent);
   color: var(--paper);
-  font: 600 0.92em / 1.4 var(--mono);
-  font-stretch: 80%;
+  font-size: max(1rem, 0.72em);
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
@@ -91,49 +131,70 @@
   background: var(--ink);
 }
 
+.send p {
+  font-size: max(0.9375rem, 0.66em);
+}
+
+.ways,
+.ways ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75em 1.8em;
+}
+
+.ways {
+  flex-direction: column;
+  margin-top: clamp(1.4rem, 6svh, 3.6rem);
+}
+
+.ways a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  text-decoration: none;
+}
+
 @media (max-aspect-ratio: 1/1) {
   .contact {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto minmax(0, 1fr);
-    align-items: start;
-    gap: clamp(1.1rem, 3svh, 2.6rem) 0;
-    padding-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
   }
 
   .contact-stage,
   [data-sides='swapped'] .contact-stage {
-    order: 0;
-    justify-self: end;
-    width: 46%;
-    margin: calc(-3.2rem - clamp(1.1rem, 3svh, 2.6rem)) 0 0;
-    pointer-events: none;
+    position: relative;
+    inset: auto;
+    align-self: center;
+    flex: 1 0 auto;
+    width: min(100%, 46svh);
+    min-height: 15rem;
+    max-height: 26rem;
+    aspect-ratio: 1;
+    translate: none;
+  }
+
+  .contact-text {
+    align-self: stretch;
+    width: auto;
+  }
+
+  .letter {
+    gap: 0.8em;
+    margin-top: 0.9em;
+    font-size: clamp(1.0625rem, 4.6vw, 1.9rem);
   }
 
   .ways {
-    gap: 0.5em;
-    margin-top: 1em;
+    gap: 0.75em 1.5em;
+    margin-top: 1.9rem;
     font-size: 0.94em;
-  }
-
-  .contact form {
-    gap: 0.85em 0.8em;
-  }
-
-  .contact textarea {
-    height: clamp(4.2em, 14svh, 6em);
   }
 }
 
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  .contact {
-    align-items: start;
-  }
-
-  .contact form {
-    gap: 0.6em 0.8em;
-  }
-
-  .contact textarea {
-    height: 4em;
+  .letter {
+    gap: 0.6em;
+    margin-top: 0.7em;
   }
 }

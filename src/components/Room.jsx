@@ -38,7 +38,7 @@ function Room({ ref, open, onLeave }) {
       if (!calm.matches) arrive(room);
       room.focus({ preventScroll: true });
     }
-    if (!open && was.current) document.querySelector('.about .turn')?.focus({ preventScroll: true });
+    if (!open && was.current) document.querySelector('.about .tv')?.focus({ preventScroll: true });
     was.current = open;
   }, [open, ref]);
 

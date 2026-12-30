@@ -133,9 +133,13 @@ body {
   outline: none;
 }
 
-.screen + .screen {
+.deck > * + * {
   margin-top: 40vh;
   margin-top: 40svh;
+}
+
+:root:not([data-still]) .deck > .is-diving + * {
+  margin-top: 0;
 }
 
 h1,

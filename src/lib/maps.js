@@ -278,91 +278,23 @@ function body(width, height, extra) {
   };
 }
 
-const bands = (cuts, base, low) => (t) => (cuts.some((cut) => Math.abs(t - cut) < 0.006) ? low : base);
-
-export const rocket = () =>
-  keep('rocket', async () => {
-    const wide = 260;
-    const along = 1000;
-    const it = body(wide, along, { depth: 0.12 });
-    const mid = 130;
-    const part = (from, to, radius, light) => it.turn({ along, middle: mid, from, to, radius, light });
-    it.plate([[mid - 50, 700], [mid - 124, 880], [mid - 124, 930], [mid - 50, 880]], 0.5, -0.5, 0);
-    it.plate([[mid + 50, 700], [mid + 124, 880], [mid + 124, 930], [mid + 50, 880]], 0.3, 0.5, 0);
-    part(0, 0.05, () => 2.5, 0.6);
-    part(0.045, 0.2, (t) => 5 + 37 * Math.pow(Math.sin((t * Math.PI) / 2), 0.8), 0.52);
-    part(0.2, 0.4, () => 42, bands([0.03, 0.5, 0.97], 0.52, 0.12));
-    part(0.4, 0.45, (t) => 42 + 18 * t, 0.2);
-    part(0.45, 0.86, () => 60, (t) => (Math.abs(t - 0.28) < 0.008 || Math.abs(t - 0.62) < 0.008 ? 0.1 : t > 0.3 && t < 0.38 ? 0.2 : 0.52));
-    part(0.86, 0.9, (t) => 60 - 8 * t, 0.2);
-    for (const x of [-32, 32, 0]) it.turn({ along, middle: mid + x, from: 0.895, to: 0.965, radius: (t) => 9 + 13 * Math.sqrt(t), light: 0.36, near: x ? 0 : 4 });
-    for (const y of [262, 288, 314]) for (const x of [-18, 0, 18]) it.turn({ along, middle: mid + x, from: y / along, to: (y + 9) / along, radius: () => 4.5, light: 0.02, near: 60 });
-    return it.done();
-  });
-
 export const ship = () =>
   keep('ship', async () => {
     const along = 1000;
-    const tall = 150;
+    const tall = 170;
     const it = body(along, tall, { depth: 0 });
-    const mid = 75;
+    const mid = 85;
     const part = (from, to, radius, light, middle = mid, near = 0) => it.turn({ along, middle, from, to, radius, light, upright: false, near });
     const lines = (count, width, base, low) => (t) => ((t * count) % 1 < width ? low : base);
-    part(0, 0.035, () => 1.6, 0.5);
-    part(0.03, 0.2, (t) => 34 * Math.pow(t, 0.55), (t) => (t > 0.42 && t < 0.52 ? 0.02 : 0.76));
-    part(0.2, 0.31, () => 34, lines(4, 0.08, 0.76, 0.14));
-    part(0.31, 0.335, (t) => 34 - 14 * t, 0.22);
-    part(0.335, 0.66, () => 17, lines(13, 0.18, 0.64, 0.12));
-    it.plate([[455, 10], [540, 10], [556, 62], [440, 62]], 0.74, 0, -0.35);
-    it.plate([[455, 140], [540, 140], [556, 88], [440, 88]], 0.5, 0, 0.35);
-    for (const x of [470, 492, 514]) it.plate([[x, 10], [x + 3, 10], [x + 3, 62], [x, 62]], 0.1);
-    part(0.66, 0.7, (t) => 17 + 26 * t, 0.24);
-    part(0.7, 0.87, () => 43, lines(3, 0.05, 0.76, 0.12));
-    part(0.87, 0.9, (t) => 43 - 9 * t, 0.2);
-    for (const y of [-24, 24, 0]) part(0.895, 1, (t) => 9 + 9 * Math.sqrt(t), 0.34, mid + y, y ? 0 : 4);
-    for (const x of [0.225, 0.245, 0.265, 0.285]) part(x, x + 0.008, () => 5, 0.02, mid - 8, 60);
+    it.ball(84, mid, 78, (x, y) => (Math.abs(y + 0.06) < 0.07 && x < -0.45 ? 0.98 : Math.hypot(x + 0.3, y - 0.42) < 0.13 ? 0.02 : Math.abs(x - 0.52) < 0.04 ? 0.2 : 0.74));
+    part(0.155, 0.2, () => 30, 0.2);
+    part(0.2, 0.7, () => 11, lines(25, 0.3, 0.62, 0.1));
+    for (const x of [0.225, 0.29, 0.355, 0.5, 0.565, 0.63]) part(x, x + 0.052, () => 27, lines(1, 0.12, 0.72, 0.12), mid, 20);
+    it.plate([[436, 22], [474, 22], [464, 80], [446, 80]], 0.8, 0, -0.35);
+    it.plate([[451, 60], [459, 60], [459, 88], [451, 88]], 0.4);
+    part(0.7, 0.735, (t) => 14 + 38 * t, 0.24);
+    part(0.735, 0.88, () => 56, lines(3, 0.06, 0.74, 0.1));
+    part(0.88, 0.905, (t) => 56 - 14 * t, 0.2);
+    for (const y of [-34, 34, 0]) part(0.9, 1, (t) => 12 + 12 * Math.sqrt(t), 0.36, mid + y, y ? 0 : 4);
     return it.done();
-  });
-
-const noise = (() => {
-  const grid = Array.from({ length: 4096 }, (_, i) => ((Math.sin(i * 127.1 + 11.7) * 43758.5453) % 1 + 1) % 1);
-  const at = (x, y) => grid[((y & 63) << 6) | (x & 63)];
-  const soft = (x, y) => {
-    const ix = Math.floor(x);
-    const iy = Math.floor(y);
-    const fx = x - ix;
-    const fy = y - iy;
-    const u = fx * fx * (3 - 2 * fx);
-    const v = fy * fy * (3 - 2 * fy);
-    return (at(ix, iy) * (1 - u) + at(ix + 1, iy) * u) * (1 - v) + (at(ix, iy + 1) * (1 - u) + at(ix + 1, iy + 1) * u) * v;
-  };
-  return (x, y) => soft(x, y) * 0.55 + soft(x * 2.1, y * 2.1) * 0.28 + soft(x * 4.3, y * 4.3) * 0.17;
-})();
-
-export const planets = () =>
-  keep('planets', async () => {
-    const it = body(520, 900, { depth: 0.1, disc: [0.5, 642 / 900, 256 / 520], aim: -Math.PI / 2 });
-    it.ball(260, 62, 34, () => 0.4);
-    await pause();
-    it.ball(260, 258, 92, (x, y) => 0.24 + 0.3 * noise(x * 3 + 9, y * 3 + 4));
-    await pause();
-    it.ball(260, 642, 256, (x, y) => 0.12 + 0.52 * noise(x * 2.2 + 20 + y, y * 7 + 3 + Math.sin(x * 2) * 0.6));
-    return it.done();
-  });
-
-export const horizon = () =>
-  keep('horizon', async () => {
-    const it = body(900, 420, { depth: 0.05, disc: [0.5, 700 / 420, 680 / 900], aim: -Math.PI / 2 });
-    it.ball(450, 700, 680, (x, y) => 0.14 + 0.5 * noise(x * 6 + 20 + y, y * 16 + 3 + Math.sin(x * 5) * 0.6));
-    return it.done();
-  });
-
-export const wallpaper = () =>
-  keep('wall', async () => {
-    const image = await createImageBitmap(await (await fetch('/work/wall.webp')).blob());
-    const pen = sheet(image.width, image.height);
-    pen.drawImage(image, 0, 0);
-    const tiles = image.height / 80;
-    image.close();
-    return { width: pen.canvas.width, height: 80, tiles, data: pen.getImageData(0, 0, pen.canvas.width, pen.canvas.height).data };
   });

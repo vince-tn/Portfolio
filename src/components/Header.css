@@ -1,10 +1,10 @@
 .header {
+  --mark: calc(1.875rem + clamp(0.8rem, 1.3vw, 1.4rem));
   position: fixed;
   z-index: 3;
   inset: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   height: var(--head);
   padding: 0 var(--edge);
   pointer-events: none;
@@ -21,6 +21,8 @@
 .header.is-lit {
   --paper: #f4f7f5;
   --ink: #06110b;
+  --soft: #4d6156;
+  --field: #ffffff;
   --accent: #0a7a41;
   color: var(--ink);
 }
@@ -30,19 +32,15 @@
 }
 
 .header-logo {
+  flex: none;
   display: block;
-  width: 1.875rem;
+  width: var(--mark);
   height: 2.375rem;
-  transition: opacity 0.3s;
-}
-
-.header-logo.is-home:not(:focus-visible) {
-  opacity: 0;
 }
 
 .header-logo svg {
   display: block;
-  width: 100%;
+  width: 1.875rem;
   height: 100%;
   overflow: visible;
   fill: var(--ink);
@@ -50,7 +48,9 @@
 
 .header nav {
   display: flex;
+  flex: none;
   gap: clamp(11px, 2.2vw, 36px);
+  margin-left: clamp(1rem, 3vw, 3rem);
   font: 400 clamp(0.8125rem, 0.95vw, 1.0625rem) / 1.4 var(--mono);
   font-stretch: 80%;
   letter-spacing: -0.02em;
@@ -65,20 +65,27 @@
   color: var(--accent);
 }
 
-@media (max-width: 480px) {
-  .header nav {
-    font-size: 0.78rem;
-    font-stretch: 75%;
+@media (max-aspect-ratio: 1/1) and (max-width: 700px) {
+  :root {
+    --head: 5.9rem;
   }
-}
 
-@media (max-width: 374px) {
+  .header {
+    display: grid;
+    grid-template: auto auto / var(--mark) minmax(0, 1fr);
+    align-content: center;
+    row-gap: 0.1rem;
+  }
+
   .header-logo {
-    display: none;
+    grid-row: 1 / 3;
   }
 
   .header nav {
-    width: 100%;
     justify-content: space-between;
+    margin: 0;
+    gap: 6px;
+    font-size: clamp(0.72rem, 3.3vw, 0.875rem);
+    font-stretch: 75%;
   }
 }

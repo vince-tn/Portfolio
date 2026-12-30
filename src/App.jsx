@@ -7,6 +7,8 @@ import Hero from './components/Hero';
 import Work from './components/Work';
 import About from './components/About';
 import Skills from './components/Skills';
+import Reel from './components/Reel';
+import Prime from './components/Prime';
 import Contact from './components/Contact';
 import { apply, defaults } from './data/controls';
 import { papers } from './data/colours';
@@ -16,6 +18,7 @@ import useScroll from './lib/useScroll';
 const pages = { work: Work, about: About, skills: Skills, contact: Contact };
 const labels = { top: 'Paul Alcantara', work: 'Work', about: 'About', skills: 'Skills', contact: 'Contact' };
 const logo = { type: 'logo', value: 'logo' };
+const shapes = { shape: (value) => (value === 'logo' ? logo : { type: 'shape', value }), write: (value) => ({ type: 'text', value }), draw: (value) => ({ type: 'path', value }), reset: () => logo };
 
 export default function App() {
   const [settings, setSettings] = useState(defaults);
@@ -75,13 +78,9 @@ export default function App() {
   const act = useCallback(
     (actions) => {
       setSettings((now) => apply(now, actions));
-      for (const { do: kind, value } of actions) {
-        if (kind === 'shape') setShape(value === 'logo' ? logo : { type: 'shape', value });
-        if (kind === 'write') setShape({ type: 'text', value });
-        if (kind === 'draw') setShape({ type: 'path', value });
-        if (kind === 'reset') setShape(logo);
-      }
-      const place = actions.find(({ do: kind }) => kind === 'go')?.value;
+      for (const { do: kind, value } of actions) if (shapes[kind]) setShape(shapes[kind](value));
+      const formed = actions.some(({ do: kind }) => ['shape', 'write', 'draw', 'art', 'size'].includes(kind));
+      const place = actions.find(({ do: kind }) => kind === 'go')?.value || (formed && 'top');
       if (!place) return;
       setTimeout(() => {
         go(place === 'experience' ? 'about' : place, { record: true });
@@ -91,28 +90,43 @@ export default function App() {
     [go]
   );
 
+  const page = (id, at) => {
+    const Page = pages[id];
+    const props = { id, active: ready && id === current && !inside, near: ready && Math.abs(at - index) < warm };
+    if (id === 'skills') props.diving = ids[at + 1] === 'about';
+    if (id === 'about') Object.assign(props, { inside, onInside: setRoom, lit: paper !== 'space', colour: settings.colour, led: ids[at - 1] === 'skills' });
+    return <Page key={id} {...props} />;
+  };
+
   return (
     <>
       <div className="backdrop" ref={backdrop} aria-hidden="true" />
       {!ready && <Loader onDone={() => setReady(true)} />}
       <div className={`page${ready ? ' is-ready' : ''}`} inert={!ready}>
-        <Header sections={sections.map((id) => [id, labels[id]])} current={current} go={travel} lit={inside} />
+        <Header sections={sections.map((id) => [id, labels[id]])} current={current} go={travel} lit={inside} ask={{ open: ready, settings, shape, act }} />
         <main className="deck" ref={deck}>
           {ids.map((id, at) => {
-            const props = { id, active: ready && id === current, near: ready && (at === index || Math.abs(at - index) < warm) };
-            if (id === 'about') Object.assign(props, { inside, onInside: setRoom, lit: settings.background !== 'space' });
-            const Page = pages[id];
-            return Page ? <Page key={id} {...props} /> : <Hero key={id} {...props} ready={ready} shape={shape} settings={settings} changed={changed} act={act} />;
+            if (id === 'top') return <Hero key={id} id={id} ready={ready} shape={shape} />;
+            if (id === 'about') {
+              return (
+                <Reel key={id}>
+                  {page(id, at)}
+                  {ids[at + 1] === 'work' && page('work', at + 1)}
+                </Reel>
+              );
+            }
+            return id === 'work' && ids[at - 1] === 'about' ? null : page(id, at);
           })}
         </main>
         {!inside && <Steps ids={ids} labels={labels} current={current} go={go} />}
         <div id="over" />
-        {changed && !inside && current !== 'top' && (
+        {changed && !inside && (
           <button className="undo" type="button" onClick={() => act([{ do: 'reset', value: '' }])}>
             Reset page
           </button>
         )}
       </div>
+      {warm > 2 && <Prime />}
     </>
   );
 }

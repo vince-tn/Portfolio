@@ -1,0 +1,114 @@
+.reel {
+  --lead: 0px;
+  --rest: 0px;
+  --pan: 0px;
+  position: relative;
+}
+
+.reel.is-wide {
+  --rest: 14svh;
+  --pan: max(100vw, 70svh);
+}
+
+.is-diving + .reel {
+  --lead: 110svh;
+}
+
+[data-still] .reel {
+  --lead: 0px;
+}
+
+.reel::after {
+  display: block;
+  height: calc(var(--lead) + var(--rest) + var(--pan));
+  content: '';
+}
+
+.reel-hold {
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.reel-track {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.is-wide .reel-track {
+  width: 200%;
+  will-change: transform;
+}
+
+.reel .screen {
+  flex: 1 0 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.is-wide .about {
+  overflow: hidden;
+  overflow: clip;
+}
+
+.mark-about,
+.mark-pan,
+.mark-work {
+  position: absolute;
+  top: var(--lead);
+  width: 1px;
+  height: 1px;
+  visibility: hidden;
+}
+
+.mark-pan {
+  top: calc(var(--lead) + var(--rest));
+}
+
+.mark-work {
+  top: calc(var(--lead) + var(--rest) + var(--pan));
+}
+
+.reel.is-driven {
+  view-timeline: --reel block;
+}
+
+.is-driven .reel-track {
+  animation: pan linear both;
+  animation-timeline: --reel;
+  animation-range: contain calc(var(--lead) + var(--rest)) contain calc(var(--lead) + var(--rest) + var(--pan));
+}
+
+@keyframes pan {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel.is-wide {
+    --rest: 0px;
+    --pan: 0px;
+  }
+
+  .reel-hold {
+    position: static;
+  }
+
+  .is-wide .reel-track {
+    display: block;
+    width: 100%;
+    animation: none;
+    will-change: auto;
+  }
+
+  .reel .screen + .screen {
+    margin-top: 40svh;
+  }
+
+  .mark-work {
+    display: none;
+  }
+}

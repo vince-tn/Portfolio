@@ -1,5 +1,7 @@
-import { horizon, lettering, logo, outline, pause, picture, planets, rocket, shape, ship, wallpaper } from './maps';
+import { ACROSS, ROLL, TILT, bend } from './gravity';
+import { lettering, logo, outline, pause, picture, shape, ship } from './maps';
 import { random } from './sky';
+import { glance, pose } from './station';
 
 const WIDE = 0.6;
 const TALL = 0.94;
@@ -68,35 +70,32 @@ function letters([from, to], wide) {
   return [...even(from, left, Math.round(left / wide)), ...even(first * wide, (last - first) * wide, last - first), ...even(last * wide, right, Math.round(right / wide))];
 }
 
-function solid(map, box, space, count, glyph, { sit = 0.5, plume, fill } = {}) {
-  const scale = fill ? box.width / map.width : Math.min(box.width / map.width, box.height / map.height);
+function solid(map, box, space, count, glyph, { sit = 0.5 } = {}) {
+  const scale = Math.min(box.width / map.width, box.height / map.height);
   const wide = map.width * scale;
   const tall = map.height * scale;
   const place = { left: box.left + (box.width - wide) / 2, top: box.top + (box.height - tall) * sit, width: wide, height: tall };
-  const spare = plume ? Math.round(count * 0.14) : 0;
-  const most = count - spare;
   const needed = (size) => (wide * tall * map.cover) / (size * WIDE * size * TALL);
   let size = glyph;
-  if (needed(size) > most) size *= Math.sqrt(needed(size) / most);
-  else size = Math.max(size * 0.74, size * Math.sqrt(needed(size) / most));
+  if (needed(size) > count) size *= Math.sqrt(needed(size) / count);
+  else size = Math.max(size * 0.74, size * Math.sqrt(needed(size) / count));
   const lay = () => {
     const cw = size * WIDE;
     const ch = size * TALL;
     const marks = [];
-    for (let y = ch / 2; y < Math.min(tall, space.height * 1.6 - place.top); y += ch) {
+    for (let y = ch / 2; y < tall; y += ch) {
       for (const span of spans(map, scale, y, ch, cw * 0.4)) for (const [x, stretch] of letters(span, cw)) marks.push([x, y, Math.min(1.06, stretch) * size]);
     }
     return marks;
   };
   let marks = lay();
-  while (marks.length > most) {
+  while (marks.length > count) {
     size *= 1.015;
     marks = lay();
   }
   if (!marks.length) return null;
   const out = blank(space, count, size);
   const deep = Math.min(wide, tall) * map.depth;
-  const next = random(9);
   const list = marks.map(([x, y, own]) => [x, y, (i) => {
     const at = (Math.min(map.height - 1, (y / scale) | 0) * map.width + Math.min(map.width - 1, (x / scale) | 0)) * 4;
     const nx = map.data[at + 2] / 127.5 - 1;
@@ -104,47 +103,75 @@ function solid(map, box, space, count, glyph, { sit = 0.5, plume, fill } = {}) {
     out.b.set([place.left + x, place.top + y, Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * deep, own], i * 4);
     out.cb.set([0, map.data[at + 1], 0, 255], i * 4);
   }]);
-  if (plume) {
-    const reach = tall * 0.5;
-    for (let j = 0; j < spare; j++) {
-      const f = next();
-      const side = (next() + next() - 1) * wide * 0.16 * (1 + f * 1.6);
-      list.push([wide / 2 + side, tall * 0.965 + f * reach, (i) => {
-        out.b.set([place.left + wide / 2 + side, place.top + tall * 0.965 + f * reach, 0, size * 1.2], i * 4);
-        out.cb.set([255, 200, 0, 255], i * 4);
-      }]);
-    }
-  }
   spread(out, list, count);
   return { ...out, map, box: place, size };
 }
 
-function wall(map, rects, space, count) {
-  const all = rects.reduce((sum, { width, height }) => sum + width * height, 0);
-  const size = Math.max(9, Math.sqrt(all / (count * 0.99) / (WIDE * TALL)));
-  const out = blank(space, count, size);
-  const cw = size * WIDE;
-  const ch = size * TALL;
-  const list = [];
-  const { left, right } = rects.reduce((edge, r) => ({ left: Math.min(edge.left, r.left), right: Math.max(edge.right, r.right) }), { left: 1e6, right: 0 });
-  for (let x = left + cw / 2; x < right; x += cw) {
-    rects.forEach((r, tile) => {
-      if (x - cw / 2 < r.left || x + cw / 2 > r.right) return;
-      const scale = Math.max(r.width / map.width, r.height / map.height);
-      for (let y = r.top + ch / 2; y + ch / 2 < r.bottom; y += ch) {
-        const mx = Math.min(map.width - 1, ((x - r.left) / scale) | 0);
-        const my = Math.min(map.height - 1, ((y - r.top) / scale) | 0);
-        const at = ((tile * map.height + my) * map.width + mx) * 4;
-        list.push([x, y, (i) => {
-          out.b.set([x, y, 0, size * 1.08], i * 4);
-          out.cb.set([map.data[at], map.data[at + 1], map.data[at + 2], 255], i * 4);
-        }]);
-      }
-    });
+const poses = [[0, 0, 0], [2.4, -0.3, -0.2], [4.9, 0.3, -0.2], [7.3, -0.3, 0.2], [9.8, 0.3, 0.2]].map((at) => pose(...at));
+const kinds = {
+  hole: {
+    wide: ACROSS,
+    tall: 13.6,
+    shift: [1, 0.35],
+    across: 200,
+    slant: ROLL,
+    fit: ({ width, height }) => Math.min(height / 10.9, width / (width > height * 2 ? 23 : 12)),
+    seen: (x, y) => Math.max(bend(x, y, TILT, 0), bend(x, y, TILT - 0.09, -0.06), bend(x, y, TILT + 0.09, 0.06)) > 0.045 || (Math.abs(x) < 9 && Math.max(bend(x, y, 1.24, 0), bend(x, y, 1.08, 0)) > 0.14),
+    tone: (x, y) => bend(x, y, TILT, 0),
+    loose: 0.45
+  },
+  station: {
+    wide: 2.5,
+    tall: 2.5,
+    fit: ({ width, height }) => Math.min(width, height) / 2.5,
+    across: 90,
+    seen: (x, y) => Math.hypot(x, y) < 1.24 && poses.some((from) => glance(x, y, from) > 0),
+    tone: (x, y) => glance(x, y),
+    loose: 0.05
   }
-  if (!list.length) return null;
-  spread(out, list, count);
-  return { ...out, map: null, box: null, size };
+};
+
+function field(kind, box, space, count, glyph) {
+  const { wide, tall, fit, seen, tone, loose, slant = 0, across = 150, shift = [0, 0] } = kinds[kind];
+  const [cos, sin] = [Math.cos(slant), Math.sin(slant)];
+  const unit = fit(box);
+  const place = { left: box.left + box.width / 2 + (shift[0] - wide / 2) * unit, top: box.top + box.height / 2 + (shift[1] - tall / 2) * unit, width: wide * unit, height: tall * unit };
+  const down = Math.round((across * tall) / wide);
+  const cell = wide / across;
+  const near = new Uint8Array(across * down);
+  const reach = Math.ceil(loose / cell);
+  for (let j = 0; j < down; j++) {
+    for (let i = 0; i < across; i++) {
+      if (!seen((i + 0.5) * cell - wide / 2, tall / 2 - (j + 0.5) * cell)) continue;
+      for (let y = Math.max(0, j - reach); y <= Math.min(down - 1, j + reach); y++) near.fill(1, y * across + Math.max(0, i - reach), y * across + Math.min(across, i + reach + 1));
+    }
+  }
+  const lay = (size) => {
+    const marks = [];
+    for (let y = size * 0.47; y < place.height; y += size * TALL) {
+      const row = Math.min(down - 1, (y / unit / cell) | 0) * across;
+      for (let x = size * 0.3; x < place.width; x += size * WIDE) {
+        if (!near[row + Math.min(across - 1, (x / unit / cell) | 0)]) continue;
+        const [dx, dy] = [x - place.width / 2, y - place.height / 2];
+        const left = place.left + place.width / 2 + dx * cos + dy * sin;
+        if (left > -size && left < space.width + size) marks.push([x, y, left, place.top + place.height / 2 - dx * sin + dy * cos]);
+      }
+    }
+    return marks;
+  };
+  let size = glyph * 0.74;
+  let marks = lay(size);
+  while (marks.length > count) {
+    size *= Math.max(1.01, Math.sqrt(marks.length / count));
+    marks = lay(size);
+  }
+  if (!marks.length) return null;
+  const out = blank(space, count, size);
+  spread(out, marks.map(([x, y, left, top]) => [x, y, (i) => {
+    out.b.set([left, top, 0, size], i * 4);
+    out.cb.set([0, clamp(tone(x / unit - wide / 2, tall / 2 - y / unit), 0, 1) * 255, 0, 255], i * 4);
+  }]), count);
+  return { ...out, kind, map: null, box: place, size };
 }
 
 const maps = {
@@ -152,22 +179,18 @@ const maps = {
   shape: ({ value }) => shape(value),
   text: ({ value, box }) => lettering(value, box.width / box.height),
   path: ({ value }) => outline(value),
-  rocket: () => rocket(),
-  planets: () => planets(),
-  horizon: () => horizon(),
   ship: () => ship(),
-  wall: () => wallpaper(),
   picture: ({ value }) => picture(value)
 };
 
 export async function make(scene, space, count, glyph) {
-  const { type, box, rects } = scene;
-  if (type === 'wall') return wall(await maps.wall(), rects, space, count);
+  const { type, box } = scene;
   if (!box || box.width < 20 || box.height < 20) return { ...blank(space, count, glyph), map: null, box: null, size: glyph };
+  if (kinds[type]) return field(type, box, space, count, glyph);
   const map = await maps[type](scene);
   if (!map) return null;
   await pause();
-  return solid(map, box, space, count, glyph, { sit: scene.sit, plume: type === 'rocket', fill: type === 'horizon' });
+  return solid(map, box, space, count, glyph, { sit: scene.sit });
 }
 
 export const single = async (type, value) => ({ map: await maps[type]({ value }) });

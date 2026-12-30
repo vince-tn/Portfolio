@@ -28,7 +28,8 @@ const dye = (text) => ({ green: 'matrix', default: 'matrix', original: 'matrix',
 export function understand(raw) {
   const plain = raw
     .toLowerCase()
-    .replace(/[.!,]+/g, ' ')
+    .replace(/[.!,"“”]+/g, ' ')
+    .replace(/^\s*(type|try)\s+/, '')
     .replace(/^(hey|hi|hello|ok|okay)\s+(?=\S+\s+\S)/, '')
     .replace(/\b(please|pls|just|now|for me)\b/g, ' ')
     .replace(/^\s*(can|could|would) you\s+/, '')
@@ -77,7 +78,7 @@ export function understand(raw) {
     const value = place(m[1]);
     if (sections.includes(value)) return done(`${title[value]} comes first now.`, { do: 'order', value });
   }
-  if ((m = plain.match(/^(hide|remove|show|bring back)(?: the| your| my)? ([a-z ]+?)(?: section| page)?$/))) {
+  if ((m = plain.match(/^(hide|remove|show|bring back)(?: the| your| my| his)? ([a-z ]+?)(?: section| page)?$/))) {
     const value = place(m[2]);
     const hide = /hide|remove/.test(m[1]);
     if (sections.includes(value)) {
@@ -85,7 +86,7 @@ export function understand(raw) {
     }
     if (!hide && places.includes(value)) return done(`Here’s ${title[value]}.`, { do: 'go', value });
   }
-  if ((m = plain.match(/^(?:go to|open|take me to|show me|see)(?: the| your| my)? ([a-z ]+?)(?: section| page)?$/))) {
+  if ((m = plain.match(/^(?:go to|open|take me to|show me|see|show)(?: the| your| my| his| paul's)? ([a-z ]+?)(?: section| page)?$/))) {
     const value = place(m[1]);
     if (places.includes(value)) return done(`Here’s ${title[value]}.`, { do: 'go', value });
   }

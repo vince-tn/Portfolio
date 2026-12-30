@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paul Vincent Alcantara, Full Stack Developer</title>
+<style>
+@font-face { font-family: 'Host Grotesk'; src: url(../public/fonts/host-grotesk.woff2); font-weight: 300 800; }
+@page { size: 210mm 297mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 400 9.1pt/1.43 'Host Grotesk', sans-serif; color: #0d0b26; -webkit-print-color-adjust: exact; }
+a { color: inherit; text-decoration: none; }
+ul { list-style: none; }
+.page { position: relative; width: 210mm; height: 297mm; overflow: hidden; }
+header { position: relative; height: 53mm; padding: 13mm 14mm 0; background: linear-gradient(#e3e6ee 45%, #fff); overflow: visible; }
+header img { position: absolute; right: 8mm; top: -3mm; width: 52mm; }
+h1 { font-weight: 500; font-size: 35pt; line-height: 0.98; letter-spacing: -0.04em; }
+header p { margin-top: 3mm; font-size: 14pt; letter-spacing: -0.02em; }
+.contact { display: flex; justify-content: space-between; gap: 1mm 4mm; padding: 1mm 14mm 0; font-weight: 500; font-size: 8.3pt; white-space: nowrap; }
+.body { display: grid; grid-template-columns: 1fr 56mm; gap: 9mm; padding: 6mm 14mm 0; }
+h2 { font-weight: 500; font-size: 14.5pt; line-height: 1; letter-spacing: -0.03em; margin: 5.2mm 0 2.2mm; }
+.col > :first-child { margin-top: 0; }
+h3 { font-size: 9.8pt; font-weight: 600; line-height: 1.3; }
+h3 a { font-weight: 400; }
+.item { margin-bottom: 2.6mm; }
+.item li, .item p { text-wrap: pretty; }
+.item li { padding-left: 3.2mm; position: relative; }
+.item li::before { content: ''; position: absolute; left: 0; top: 1.75mm; width: 1.5mm; height: 1.5mm; background: #f2501e; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.side p { margin-bottom: 3.6mm; }
+b { font-weight: 600; }
+.side b { display: block; }
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+<h1>Paul Vincent<br>Alcantara</h1>
+<p>Full Stack Developer</p>
+<img src="logo-art.png" alt="">
+</header>
+<div class="contact">
+<a href="https://www.paulalcantara.site">paulalcantara.site</a>
+<a href="mailto:paulvincentj.alcantara@gmail.com">paulvincentj.alcantara@gmail.com</a>
+<a href="tel:+639763291859">+63 976 329 1859</a>
+<a href="https://github.com/vince-tn">github.com/vince-tn</a>
+<a href="https://www.linkedin.com/in/paul-alcantara/">linkedin.com/in/paul-alcantara</a>
+</div>
+<div class="body">
+<main class="col">
+<div class="item"><p>Full stack developer who takes web apps from interface to database to deployment. Works with React, Vue, Node.js and PHP, runs services on Linux and Docker, and has a background in computer engineering, automation and machine learning.</p></div>
+
+<h2>Projects</h2>
+<div class="item">
+<h3>MK4 Auto Care Point of Sale, 2026. <a href="https://mk4.kimberlyglazing.ph">mk4.kimberlyglazing.ph</a></h3>
+<ul>
+<li>Built a car wash POS with React and Supabase, covering sales, worker commissions, quota bonuses and weekly payslips (team project).</li>
+<li>Used PostgreSQL row-level security for admin, secretary and worker roles, with automated tests, staging and backups in GitHub Actions.</li>
+</ul>
+</div>
+<div class="item">
+<h3>Universal Helpdesk, 2026. <a href="https://github.com/vince-tn/Universal-Helpdesk">github.com/vince-tn/Universal-Helpdesk</a></h3>
+<ul>
+<li>Developed an internal helpdesk in PHP (CodeIgniter 4) and MySQL that sorts, routes and answers tickets in a chat thread (team project).</li>
+<li>Connected n8n workflows to a local Ollama model, with the whole stack running in Docker.</li>
+</ul>
+</div>
+<div class="item">
+<h3>Business websites, 2026. <a href="https://www.dunewoodtours.com">dunewoodtours.com</a>, <a href="https://www.tokyotempura.com">tokyotempura.com</a></h3>
+<ul>
+<li>Designed and deployed sites for a Dubai tour company, a tempura franchise, a glass supplier and a community hospital.</li>
+<li>Added online bookings and customer reviews to the DuneWood Adventures tour site.</li>
+</ul>
+</div>
+<div class="item">
+<h3>Random Deck Permutation, 2025. <a href="https://www.randomdeckpermutation.site">randomdeckpermutation.site</a></h3>
+<ul>
+<li>Built a React, Node.js and MongoDB app that compares every saved deck and ranks the closest matches on a shared leaderboard.</li>
+</ul>
+</div>
+<div class="item">
+<h3>Keystroke Efficiency Test, 2025. <a href="https://www.keystroketest.site">keystroketest.site</a></h3>
+<ul>
+<li>Made 45 code-editing challenges in JavaScript on the Monaco editor, with keystroke tracking and scoring.</li>
+</ul>
+</div>
+<div class="item">
+<h3>Bee Monitoring and Machine Learning, 2024. <a href="https://github.com/vince-tn/Bee-Monitoring-System">Code on GitHub</a></h3>
+<ul>
+<li>Fitted two beehives with 8 infrared sensors on an Arduino Mega, logged live by a Python desktop app.</li>
+<li>Trained and compared XGBoost, Random Forest and MLP models on the hive activity data with scikit-learn.</li>
+</ul>
+</div>
+
+<h2>Experience</h2>
+<div class="item">
+<h3>IT Department Intern, Sydenham Laboratories, Aug to Sep 2023</h3>
+<ul>
+<li>Developed internal web tools in JavaScript, including a meeting reservation system, reducing admin work by about 30%.</li>
+<li>Troubleshot computer hardware, software and network issues, and tracked office assets and inventory.</li>
+</ul>
+</div>
+
+<h2>Activities</h2>
+<div class="item">
+<p><b>Presenter</b>, CvSU CEIT Research Colloquium, 2025</p>
+<p><b>Member Delegate</b>, Central Student Government, 2021 to 2023</p>
+</div>
+</main>
+<aside class="col side">
+<h2>Skills</h2>
+<p><b>Front end</b>JavaScript, React, Vue, HTML, CSS, Tailwind CSS, Vite</p>
+<p><b>Back end</b>Node.js, Express, PHP, CodeIgniter, Python, REST APIs, Google Apps Script</p>
+<p><b>Data</b>PostgreSQL, Supabase, MySQL, MongoDB</p>
+<p><b>Servers and deployment</b>Linux, Docker, Caddy, Tailscale, Cloudflare Tunnel, Vercel, Render, Git, GitHub Actions, CI/CD</p>
+<p><b>Automation and AI</b>n8n, Ollama, Gemini, scikit-learn, XGBoost, pandas</p>
+<p><b>Computer engineering</b>Data structures, algorithms, object-oriented programming, embedded systems, Arduino, MATLAB</p>
+<p><b>Design and office</b>Figma, Adobe Creative Cloud, DaVinci Resolve, AutoCAD, Microsoft Office</p>
+
+<h2>Education</h2>
+<p><b>BS Computer Engineering</b>Cavite State University</p>
+<p>Dean's Lister, 2020 to 2024<br>CarSiGMA Scholar, 2020 to 2024</p>
+</aside>
+</div>
+</div>
+</body>
+</html>

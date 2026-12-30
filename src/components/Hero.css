@@ -1,0 +1,60 @@
+.hero {
+  position: relative;
+  height: 100svh;
+  min-height: 320px;
+}
+
+.hero-art {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-art canvas {
+  inset: 0;
+  width: 100%;
+  height: 118%;
+}
+
+.hero-art .art-frame {
+  position: absolute;
+  top: 5%;
+  right: 9%;
+  width: auto;
+  height: 98%;
+}
+
+.hero-text {
+  position: absolute;
+  left: var(--edge);
+  bottom: clamp(24px, 5svh, 56px);
+  font-size: clamp(2.5rem, min(6.4vw, 13svh), 7.5rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.hero-text h1 {
+  font-size: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+
+.hero-text p {
+  margin-top: 0.3em;
+  font-size: 0.42em;
+  letter-spacing: -0.025em;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .hero-art .art-frame {
+    top: 7%;
+    right: auto;
+    left: 50%;
+    width: min(118vw, 62svh);
+    height: auto;
+    translate: -50% 0;
+  }
+
+  .hero-text {
+    font-size: clamp(2.4rem, 12.6vw, 6rem);
+  }
+}

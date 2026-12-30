@@ -1,12 +1,20 @@
-# React + Vite
+# Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+My portfolio website, live at [paulalcantara.site](https://www.paulalcantara.site).
 
-Currently, two official plugins are available:
+Built with React and Vite. The artwork is drawn live with one WebGL shader and no animation libraries. Devices that can't run it smoothly get still images instead.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```
+npm install
+npm run dev
+```
 
-## Expanding the ESLint configuration
+| Path | What it holds |
+| --- | --- |
+| `src/data` | Projects, skills and the look of each artwork |
+| `src/lib/ink.js` | The shader and how it follows the cursor and the scroll |
+| `src/lib/mail.js` | Sends the contact form |
+| `public/art` | The artwork the shader reads, and the still versions |
+| `resume/resume.html` | The résumé. Open it in Chrome and print to PDF, then save over `public/Paul-Alcantara-Resume.pdf` |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The font is Host Grotesk, under the SIL Open Font License. The car and payphone models are from [Poly Haven](https://polyhaven.com), under CC0.

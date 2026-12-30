@@ -1,69 +1,32 @@
-import { useEffect, useRef, useState } from "react";
+import Art from './Art';
 import './About.css';
 
+const Out = ({ href, children }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer">
+    {children}
+  </a>
+);
+
 export default function About() {
-  const aboutRef = useRef();
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.3 }
-    );
-
-    if (aboutRef.current) {
-      observer.observe(aboutRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <section
-      id="about"
-      ref={aboutRef}
-      className={`about-section ${isVisible ? "fade-in" : ""}`}
-    >
-      <div className="about-container">
-        <div className="about-content">
-          <div className="about-text">
-            <h1>About Me</h1>
-            <p>
-              I'm a Software Developer with strong foundation in JavaScript, ReactJS, VueJS, HTML, CSS and Python.
-            <br/><br/>Outside of coding, I also like to explore movies, books, music, and even anime just like everybody else.
-            </p>
-            <br/>
-            <div className="about-icons">
-              <a href="https://letterboxd.com/Vince_tn/" target="_blank" rel="noopener noreferrer">
-                <img src="/icons/letterboxd.png" alt="Letterboxd" />
-              </a>
-              <a href="https://www.goodreads.com/user/show/193170110-paul-alcantara" target="_blank" rel="noopener noreferrer">
-                <img src="/icons/goodreads.png" alt="Goodreads" />
-              </a>
-              <a href="https://open.spotify.com/user/21ejj7gjbgpyqvi46nbkjbwdq" target="_blank" rel="noopener noreferrer">
-                <img src="/icons/spotify.png" alt="Spotify" />
-              </a>
-              <a href="https://myanimelist.net/profile/Vince_tn" target="_blank" rel="noopener noreferrer">
-                <img src="/icons/mal.png" alt="MyAnimeList" />
-              </a>
-            </div>
-          </div>
-          <div className="about-button">
-            <button
-              onClick={() => window.open(
-                "https://drive.google.com/file/d/1eJGj_DXfvW37jKMgg3A5RHoutqDC5GrL/view?usp=sharing",
-                "_blank"
-              )}
-              >
-              <span className="arrow"></span>→ Check out my CV
-            </button>
-          </div>
-        </div>
+    <section id="about" className="about">
+      <Art id="me" />
+      <div className="about-text">
+        <h2>About</h2>
+        <p>
+          I&apos;m a full stack developer from the Philippines. I build web apps from the interface to the database, and
+          I run the servers they live on.
+        </p>
+        <p>
+          I studied computer engineering at Cavite State University, so I also work with hardware, automation and
+          machine learning.
+        </p>
+        <p className="also">
+          Films on <Out href="https://letterboxd.com/Vince_tn/">Letterboxd</Out>, books
+          on <Out href="https://www.goodreads.com/user/show/193170110-paul-alcantara">Goodreads</Out>, music
+          on <Out href="https://open.spotify.com/user/21ejj7gjbgpyqvi46nbkjbwdq">Spotify</Out> and anime
+          on <Out href="https://myanimelist.net/profile/Vince_tn">MyAnimeList</Out>.
+        </p>
       </div>
     </section>
   );

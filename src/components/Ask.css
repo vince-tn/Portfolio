@@ -1,6 +1,6 @@
 .ask {
   position: relative;
-  margin-top: clamp(18px, 3.4dvh, 34px);
+  margin-top: clamp(18px, 3.4svh, 34px);
   font-family: var(--mono);
   font-stretch: 80%;
   letter-spacing: -0.02em;
@@ -15,7 +15,7 @@
 }
 
 .talk {
-  max-height: 34dvh;
+  max-height: 34svh;
   overflow-y: auto;
   font-size: 0.94em;
   line-height: 1.5;
@@ -54,12 +54,10 @@
 
 .lens {
   flex: none;
-  width: 0.72em;
-  height: 0.72em;
-  margin-left: 1em;
-  border-radius: 50%;
-  background: radial-gradient(circle at 42% 38%, #ffd9c9 0 12%, #ff3b24 34%, #7d0a05 78%);
-  box-shadow: 0 0 0.7em #ff2a1480;
+  width: 2em;
+  height: 2em;
+  margin: 0 -0.64em 0 0.36em;
+  background: url('/art/lens.webp') center / contain;
 }
 
 .lens.is-busy {
@@ -68,8 +66,7 @@
 
 @keyframes watch {
   to {
-    box-shadow: 0 0 1.5em 0.25em #ff2a14;
-    scale: 1.25;
+    scale: 1.5;
   }
 }
 
@@ -116,13 +113,8 @@
   height: 1.25em;
   margin: -0.625em 0 0 1px;
   letter-spacing: 0;
-  mix-blend-mode: difference;
+  opacity: 0.8;
   pointer-events: none;
-}
-
-[data-paper='light'] .line .cursor {
-  mix-blend-mode: normal;
-  opacity: 0.75;
 }
 
 .ask form button {

@@ -1,8 +1,8 @@
 .hero-stage {
   position: absolute;
-  top: calc(var(--head) + 2dvh);
+  top: calc(var(--head) + 2svh);
   right: calc(var(--edge) + 3vw);
-  bottom: 8dvh;
+  bottom: 8svh;
   width: 45vw;
 }
 
@@ -20,13 +20,13 @@
 .loader::before {
   position: absolute;
   z-index: -1;
-  inset: -9rem -8rem -8rem -12rem;
+  inset: -9rem calc(var(--edge) * -1) -8rem -12rem;
   background: radial-gradient(closest-side, var(--paper) 45%, transparent);
   content: '';
 }
 
 .name {
-  font: 500 clamp(2.3rem, min(4.7vw, 11dvh), 5.6rem) / 1 var(--mono);
+  font: 500 clamp(2.3rem, min(4.7vw, 11svh), 5.6rem) / 1 var(--mono);
   font-stretch: 85%;
   letter-spacing: -0.055em;
   white-space: nowrap;
@@ -73,7 +73,7 @@
 @media (min-aspect-ratio: 1/1) {
   [data-art='center'] .hero-stage {
     right: 25vw;
-    bottom: 26dvh;
+    bottom: 26svh;
     width: 50vw;
   }
 }
@@ -81,12 +81,12 @@
 @media (max-aspect-ratio: 1/1) {
   .hero-stage,
   [data-art] .hero-stage {
-    top: calc(var(--head) + 1dvh);
+    top: calc(var(--head) + 1svh);
     right: var(--edge);
     bottom: auto;
     left: var(--edge);
     width: auto;
-    height: calc(100dvh - var(--head) - var(--foot) - 14.5rem);
+    height: calc(100svh - var(--head) - var(--foot) - 14.5rem);
     min-height: 180px;
   }
 

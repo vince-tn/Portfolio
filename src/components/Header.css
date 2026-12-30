@@ -10,6 +10,21 @@
   pointer-events: none;
 }
 
+.header::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -0.7rem;
+  background: linear-gradient(var(--paper) 72%, transparent);
+  content: '';
+}
+
+.header.is-lit {
+  --paper: #f4f7f5;
+  --ink: #06110b;
+  --accent: #0a7a41;
+  color: var(--ink);
+}
+
 .header > * {
   pointer-events: auto;
 }

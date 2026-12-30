@@ -30,7 +30,7 @@ function Info({ project, live }) {
   );
 }
 
-function Work({ id, active, near, rank }) {
+function Work({ id, active, near }) {
   const [slots, setSlots] = useState(() => featured.map((_, i) => i));
   const [clear, setClear] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -43,7 +43,10 @@ function Work({ id, active, near, rank }) {
   const project = featured[at];
 
   const tiles = useCallback(() => [...wall.current.querySelectorAll('.tile')], []);
-  const formed = useCallback(() => setClear(true), []);
+  const show = useCallback((shown) => {
+    wall.current.style.opacity = Math.max(shown, 0.002);
+    setClear(shown > 0.96);
+  }, []);
   const pick = useCallback(
     (next) => {
       if (next === at) return;
@@ -54,7 +57,7 @@ function Work({ id, active, near, rank }) {
     [at, tiles]
   );
 
-  useCode(active, null, { type: 'wall', rank, tiles }, formed);
+  useCode(id, wall, { type: 'wall', tiles, show, covers: true, hold: 0.2 });
 
   useLayoutEffect(() => {
     const moved = before.current;
@@ -71,8 +74,7 @@ function Work({ id, active, near, rank }) {
 
   useEffect(() => {
     if (near) setLoaded(true);
-    if (!active) setClear(false);
-  }, [near, active]);
+  }, [near]);
 
   useEffect(() => {
     if (!clear) return;
@@ -106,7 +108,7 @@ function Work({ id, active, near, rank }) {
   };
 
   return (
-    <Screen id={id} active={active} label="Work" className={`work${clear ? ' is-clear' : ''}`}>
+    <Screen id={id} label="Work" className={`work${clear ? ' is-clear' : ''}`}>
       <h2 className="only-read">Work</h2>
       <ul className="wall" ref={wall}>
         {featured.map(({ id: name, name: title, links }, i) => (

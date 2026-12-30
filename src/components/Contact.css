@@ -11,7 +11,7 @@
 
 .contact-stage {
   align-self: stretch;
-  margin-bottom: calc(clamp(0px, 4dvh, 36px) - var(--foot));
+  margin-bottom: calc(clamp(0px, 4svh, 36px) - var(--foot));
 }
 
 .ways {
@@ -96,7 +96,7 @@
     grid-template-columns: 1fr;
     grid-template-rows: auto auto minmax(0, 1fr);
     align-items: start;
-    gap: clamp(1.1rem, 3dvh, 2.6rem) 0;
+    gap: clamp(1.1rem, 3svh, 2.6rem) 0;
     padding-bottom: 10px;
   }
 
@@ -105,7 +105,7 @@
     order: 0;
     justify-self: end;
     width: 46%;
-    margin: calc(-3.2rem - clamp(1.1rem, 3dvh, 2.6rem)) 0 0;
+    margin: calc(-3.2rem - clamp(1.1rem, 3svh, 2.6rem)) 0 0;
     pointer-events: none;
   }
 
@@ -120,7 +120,7 @@
   }
 
   .contact textarea {
-    height: clamp(4.2em, 14dvh, 6em);
+    height: clamp(4.2em, 14svh, 6em);
   }
 }
 

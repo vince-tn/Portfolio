@@ -6,12 +6,12 @@ import useCode from '../lib/useCode';
 import useMedia from '../lib/useMedia';
 import './Skills.css';
 
-function Skills({ id, active, rank }) {
+function Skills({ id }) {
   const stage = useRef(null);
   const upright = useMedia('(max-aspect-ratio: 1/1)');
-  useCode(active, stage, { type: upright ? 'horizon' : 'planets', rank, sun: true, sink: upright ? 1 : 1.24, sit: 0 });
+  useCode(id, stage, { type: upright ? 'horizon' : 'planets', enter: 'orbit', sun: true, sink: upright ? 1.3 : 1.24, sit: 0 });
   return (
-    <Screen id={id} active={active} label="Skills" className="skills">
+    <Screen id={id} label="Skills" className="skills">
       <div className="skills-text">
         <h2>Skills</h2>
         <dl>

@@ -24,7 +24,7 @@ export const choices = {
   sides: ['normal', 'swapped']
 };
 
-export const places = ['top', ...sections];
+export const places = ['top', ...sections, 'experience'];
 
 const list = (value) => [...new Set(String(value).toLowerCase().split(/[\s,]+/))].filter((id) => sections.includes(id));
 

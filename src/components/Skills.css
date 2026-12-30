@@ -16,17 +16,17 @@
 
 .skills-stage {
   position: absolute;
-  top: calc(var(--head) + 1dvh);
+  top: calc(var(--head) + 1svh);
   right: calc(var(--edge) + 1vw);
   bottom: 0;
   width: 25vw;
 }
 
 .skills dl {
-  --row: calc(clamp(14px, 3.4dvh, 40px) * var(--air));
+  --row: calc(clamp(14px, 3.4svh, 40px) * var(--air));
   columns: 3 11.2rem;
   column-gap: clamp(26px, 3.2vw, 64px);
-  margin: clamp(14px, 4dvh, 46px) 0 calc(var(--row) * -1);
+  margin: clamp(14px, 4svh, 46px) 0 calc(var(--row) * -1);
 }
 
 .skills dl div {
@@ -58,14 +58,14 @@
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    padding: var(--head) var(--edge) 0;
+    padding: var(--top) var(--edge) 0;
   }
 
   .skills-stage {
     position: static;
     flex: 1;
     width: auto;
-    min-height: 0;
+    min-height: 12rem;
     margin: 34px calc(var(--edge) * -1) 0;
   }
 

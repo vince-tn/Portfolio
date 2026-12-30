@@ -1,19 +1,22 @@
 import { parse, papers, ramp, tones } from '../data/colours';
-import { gather, single, warm } from './shaper';
+import { gather, single } from './shaper';
 import { random, sky } from './sky';
 
-const LAG = 0.42;
-const SPAN = 0.8;
-const EDGE = 40;
+const LAG = 0.7;
+const SPAN = 1.5;
 const LINES = 84;
+const WAYS = ['flow', 'line', 'orbit', 'rain'];
 const GLYPHS = '01{}<>/;=+*#$[]';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const smooth = (a, b, v) => {
+  const t = clamp((v - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
 
 const SHARED = `#version 300 es
 precision highp float;
 uniform vec3 tones[4];
-uniform vec3 light;
 vec3 ramp(float t) {
   vec3 c = mix(tones[0], tones[1], smoothstep(0., .36, t));
   c = mix(c, tones[2], smoothstep(.3, .7, t));
@@ -23,8 +26,9 @@ vec3 facing(vec4 m) {
   vec2 n = m.ba * 2. - 1.;
   return vec3(n, sqrt(max(0., 1. - dot(n, n))));
 }
-float lit(vec3 n, float base) {
-  return base + (max(0., dot(n, light)) - light.z) * .8;
+float lit(vec3 n, float base, vec3 light) {
+  float rim = pow(max(dot(normalize(n.xy + 1e-4), normalize(light.xy)), 0.), 5.) * smoothstep(.4, .05, n.z);
+  return base + (max(0., dot(n, light)) - light.z) * .8 + rim * .4;
 }
 `;
 
@@ -34,78 +38,98 @@ layout(location = 1) in vec4 ca;
 layout(location = 2) in vec4 b;
 layout(location = 3) in vec4 cb;
 layout(location = 4) in vec4 s;
-uniform vec2 area, tilt, drift;
-uniform vec4 box;
-uniform float ratio, age, time, way, shaped, rain, busy, gate, burn, shown, stars;
-uniform sampler2D map;
+uniform vec2 area, tilt, moveA, moveB;
+uniform vec4 boxA, boxB;
+uniform vec3 lightA, lightB;
+uniform float way, ratio, time, turn, shapedA, shapedB, rain, busy, open, burn, shown, stars, cells;
+uniform sampler2D mapA, mapB;
 flat out vec3 tint;
 flat out float ink;
 flat out float glyph;
-flat out vec4 spot;
 float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+float soft(float k) { return k * k * (3. - 2. * k); }
+float head = 0.;
+vec4 dress(sampler2D map, vec4 box, vec3 light, inout vec4 p, vec4 c) {
+  if (c.r > .5) {
+    float f = fract(s.z + time * (1.6 + s.x));
+    p.y += f * box.w * .16;
+    return vec4(ramp(1. - f * .7), c.a * burn * (1. - f));
+  }
+  float tone = lit(facing(texture(map, (p.xy - box.xy) / box.zw)), c.g, light);
+  float column = floor(p.x / (p.w * .6));
+  float fall = pow(fract(p.y / area.y * 1.7 - time * (.07 + .13 * hash(column)) + hash(column + 7.)), 11.) * rain;
+  head = max(head, fall);
+  return vec4(ramp(clamp(tone + fall * .5 + (s.z - .5) * .1, 0., 1.)), c.a);
+}
 void main() {
-  float k = clamp((age - s.x * ${LAG}) / ${SPAN}, 0., 1.);
-  float e = k * k * (3. - 2. * k);
+  float late = way > 2.5 ? mix(1. - clamp((b.y - boxB.y) / boxB.w, 0., 1.), s.x, .3) : mix(clamp(1. - a.y / area.y, 0., 1.), s.x, .22);
+  float k = way > .5 && way < 1.5 ? turn : clamp(turn * ${1.7} - late * ${LAG}, 0., 1.);
+  float e = soft(k);
   float moving = sin(3.14159 * k);
-  vec3 p;
-  float turned = e;
-  float size = mix(a.w, b.w, e);
-  if (way == 0.) {
-    p = mix(a.xyz, b.xyz, e);
-    p.xy += (vec2(s.z, s.x) - .5) * moving * 120.;
+  vec4 pa = a, pb = b, from = ca, to = cb;
+  if (shapedA > .5 && k < 1.) from = dress(mapA, boxA, lightA, pa, ca);
+  if (shapedB > .5 && k > 0.) to = dress(mapB, boxB, lightB, pb, cb);
+  if (stars > .5) {
+    from.rgb = ramp(.35 + ca.g * .65);
+    from.a *= .55 + .45 * sin(time * (.4 + s.x) + s.z * 40.);
+  }
+  vec4 c = mix(from, to, e);
+  vec2 qa = pa.xy + moveA + tilt * pa.z;
+  vec2 qb = pb.xy + moveB + tilt * pb.z;
+  vec2 p = mix(qa, qb, e);
+  float size = mix(pa.w, pb.w, e);
+  float reach = min(area.x, area.y) * .001;
+  if (way < .5) {
+    p += vec2(sin(p.y * .0056 / reach + time * .5 + s.y * 2.4), cos(p.x * .0049 / reach - time * .4 + s.y * 2.4)) * moving * (74. + 18. * s.z) * reach;
+    p += (vec2(s.z, s.x) - .5) * moving * 18. * reach;
+  } else if (way < 1.5) {
+    float shut = soft(clamp(turn * 2.5 - s.x * .25, 0., 1.));
+    float slide = soft(clamp((turn - .42) / .36, 0., 1.));
+    float wake = soft(clamp((turn - .8) / .2, 0., 1.));
+    vec2 mid = vec2(mix(qa.x, area.x * (.5 + (s.z - .5) * 1.1), shut), mix(qa.y, area.y * .5, shut));
+    vec2 slot = vec2(mix(boxB.x + boxB.z * s.z + moveB.x, qb.x, wake), mix(boxB.y + boxB.w * .5 + moveB.y, qb.y, wake));
+    p = mix(mid, slot, slide);
+    float line = shut * (1. - wake);
+    size = mix(mix(pa.w, pb.w, wake), 5. + 3. * s.w, line);
+    c = mix(mix(from, to, wake), vec4(tones[3], 1.), line);
+    moving = line;
+  } else if (way < 2.5) {
+    vec2 ma = boxA.xy + boxA.zw * .5 + moveA, mb = boxB.xy + boxB.zw * .5 + moveB;
+    vec2 q = mix(qa - ma, qb - mb, e) + normalize(vec2(s.z, s.x) - .5 + 1e-4) * moving * (s.w < .3 ? 150. * s.w : s.w < .72 ? 250. + 90. * s.y : 400. + 60. * s.y) * reach;
+    float spin = 6.28318 * e;
+    q = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * q;
+    q.y *= 1. - moving * .72;
+    p = mix(mix(ma, mb, e), area * .5, moving * .7) + mat2(.94, -.34, .34, .94) * q * moving + q * (1. - moving);
   } else {
-    float whole = area.y + ${EDGE * 2}.;
-    float far = (b.y - a.y) * way + whole;
-    float y = a.y + way * e * far;
-    float over = way > 0. ? step(area.y + ${EDGE}., y) : step(y, -${EDGE}.);
-    p = vec3(mix(a.x, b.x, over), y - way * over * whole, mix(a.z, b.z, over));
-    turned = over;
+    float drop = k * k * (1.6 - .6 * k);
+    float column = max(6., pb.w * .62);
+    p = vec2(mix(qa.x, qb.x, soft(min(k * 2.4, 1.))), mix(qa.y, qb.y, drop));
+    p.x = mix(p.x, (floor(p.x / column) + .5) * column, moving);
+    c.rgb = mix(c.rgb, ramp(.3 + .7 * pow(s.x, 3.)), moving * .7);
   }
-  vec4 from = ca, to = cb;
-  float head = 0.;
-  if (shaped > .5) {
-    vec2 uv = (b.xy - box.xy) / box.zw;
-    vec4 m = texture(map, uv);
-    float tone = lit(facing(m), cb.g);
-    float column = floor(b.x / (b.w * .6));
-    float fall = fract(b.y / area.y * 1.7 - time * (.07 + .13 * hash(column)) + hash(column + 7.));
-    head = pow(fall, 11.) * rain * e;
-    to.rgb = ramp(clamp(tone + head * .5 + (s.z - .5) * .1, 0., 1.));
-    if (cb.r > .5) {
-      float f = fract(s.z + time * (1.6 + s.x));
-      p.y += f * box.w * .16;
-      to = vec4(ramp(1. - f * .7), burn * (1. - f));
-    }
-  } else if (stars > .5) {
-    to.rgb = ramp(.35 + cb.g * .65);
-    to.a *= .55 + .45 * sin(time * (.4 + s.x) + s.z * 40.);
-  }
-  vec4 c = mix(from, to, turned);
-  c.rgb = mix(c.rgb, ramp(.5 + s.z * .5), moving * .75);
-  p.xy += tilt * p.z + drift;
   if (stars > .5) p.y = mod(p.y, area.y);
-  if (gate > .001) {
+  float gate = 0.;
+  if (open < .999) {
+    gate = 1. - soft(clamp(open * ${1.7} - s.x * ${LAG}, 0., 1.));
     float side = s.y < .5 ? -1. : 1.;
     float high = fract(s.y * 2.) * 2. - 1.;
     float z = fract(s.w - time * .2);
     float d = .045 + z * z * 1.5;
     vec2 q = area * .5 + vec2(side * max(area.x, 560.) * .05, high * area.y * .13) / d;
-    p.xy = mix(p.xy, q, gate);
+    p = mix(p, q, gate);
     size = mix(size, clamp(3.4 / pow(d, .72), 3., 44.), gate);
     float bright = smoothstep(1., .55, z) * smoothstep(0., .06, z);
-    vec4 g = vec4(ramp(hash(floor(s.y * ${LINES}.)) > .78 ? 1. : .25 + .55 * (1. - z)), bright);
-    c = mix(c, g, gate);
+    c = mix(c, vec4(ramp(hash(floor(s.y * ${LINES}.)) > .78 ? 1. : .25 + .55 * (1. - z)), bright), gate);
     moving = max(moving, gate * .5);
   }
-  float rate = mix(.25 + s.x * .8, 15., max(moving, busy * .7)) + head * 9.;
+  float rate = mix(.25 + s.x * .8, 7., max(moving, busy)) + head * 9.;
   float roll = hash(floor(time * rate + s.w * 61.) + s.z * 511.);
-  glyph = stars > .5 ? (cb.r > .5 ? 15. : floor(s.z * 2.)) : roll < .74 ? floor(roll * 2.7027) : 2. + floor((roll - .74) * 49.9);
+  glyph = stars > .5 ? (ca.r > .5 ? 15. : floor(s.z * 2.)) : roll < .74 ? floor(roll * 2.7027) : 2. + floor((roll - .74) * 49.9);
   if (busy > .01) p.x += (hash(floor(time * 18.) + floor(p.y / 14.)) - .5) * 22. * busy * step(.8, hash(floor(time * 9.) + floor(p.y / 14.) * 3.));
   ink = c.a * shown;
   tint = c.rgb;
-  spot = shaped > .5 && cb.r < .5 ? vec4((p.xy - drift - box.xy) / box.zw, b.w / box.zw) : vec4(-1.);
-  if (e < .98) spot.x = -1.;
-  gl_Position = vec4(p.xy / area * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
+  if (cells > .5 && !(k < .01 && shapedA > .5 && ca.r < .5) && !(k > .99 && shapedB > .5 && cb.r < .5)) ink = 0.;
+  gl_Position = vec4(p / area * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
   gl_PointSize = ink < .01 ? 0. : max(1., size * ratio);
   if (ink < .01) gl_Position = vec4(2., 2., 0., 1.);
 }`;
@@ -115,62 +139,50 @@ precision mediump float;
 flat in vec3 tint;
 flat in float ink;
 flat in float glyph;
-flat in highp vec4 spot;
 uniform sampler2D atlas;
-uniform highp sampler2D map;
+uniform highp float cells;
+uniform vec3 paper;
 out vec4 color;
 void main() {
+  if (cells > .5) {
+    vec2 q = abs(gl_PointCoord - .5);
+    if (q.x > .31 || q.y > .48) discard;
+    color = vec4(paper, 1.) * ink;
+    return;
+  }
   vec2 at = (vec2(mod(glyph, 4.), floor(glyph / 4.)) + gl_PointCoord) / 4.;
   float alpha = texture(atlas, at).a * ink;
-  if (spot.x >= 0.) alpha *= smoothstep(.35, .65, texture(map, spot.xy + (gl_PointCoord - .5) * spot.zw).r);
   if (alpha < .01) discard;
   color = vec4(tint, 1.) * alpha;
 }`;
 
 const PLACE = `#version 300 es
 precision highp float;
-uniform vec2 area, drift;
+uniform vec2 area;
 uniform vec4 box;
 out vec2 at;
 void main() {
   at = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-  vec2 p = box.xy + at * box.zw + drift;
+  vec2 p = box.xy + at * box.zw;
   gl_Position = vec4(p / area * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
-}`;
-
-const FILL = `${SHARED}
-in vec2 at;
-uniform sampler2D map;
-uniform vec3 paper;
-uniform float shown, fill, edge;
-out vec4 color;
-void main() {
-  vec4 m = texture(map, at);
-  float alpha = smoothstep(.4, .6, m.r) * shown;
-  if (alpha < .004) discard;
-  vec3 n = facing(m);
-  vec3 c = mix(paper, ramp(clamp(lit(n, m.g), 0., 1.)), fill);
-  float rim = pow(max(dot(normalize(n.xy + 1e-4), normalize(light.xy)), 0.), 5.) * smoothstep(.34, .02, n.z);
-  c = mix(c, tones[3], rim * edge);
-  color = vec4(c, 1.) * alpha;
 }`;
 
 const GLOW = `${SHARED}
 in vec2 at;
-uniform float power, slit;
+uniform float power, slit, core;
 out vec4 color;
 void main() {
   vec2 p = at * 2. - 1.;
   float d = length(p);
   float fade = smoothstep(1., .1, d);
-  float core = smoothstep(.052, .036, d);
-  float halo = .016 / (d * d + .012) * fade * fade;
+  float ball = smoothstep(.052, .036, d) * core;
+  float halo = .016 / (d * d + .012) * fade * fade * mix(.35, 1., core);
   vec2 q = slit > .5 ? p.yx : p;
   float streak = exp(-abs(q.y) * 120.) * exp(-abs(q.x) * 3.4) * .8 * fade;
   float g = halo * .42 + streak;
-  vec3 c = mix(tones[2], vec3(1.), clamp(core + halo * .5, 0., 1.)) * g + vec3(core);
+  vec3 c = mix(tones[2], vec3(1.), clamp(ball + halo * .5, 0., 1.)) * g + vec3(ball);
   c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 200. * step(.002, g);
-  color = vec4(max(c, 0.) * power, core * power);
+  color = vec4(max(c, 0.) * power, ball * power);
 }`;
 
 function program(gl, vertex, fragment) {
@@ -233,9 +245,9 @@ async function painter(canvas) {
   await Promise.all([document.fonts.load("700 48px 'Martian Mono'", GLYPHS), new Promise((done) => setTimeout(done))]);
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, failIfMajorPerformanceCaveat: true, powerPreference: 'high-performance' });
   if (!gl) return null;
-  const made = [program(gl, FLY, TYPE), program(gl, PLACE, FILL), program(gl, PLACE, GLOW)];
-  const [type, fill, glow] = [await finish(gl, made[0]), await finish(gl, made[1]), await finish(gl, made[2])];
-  if (!type || !fill || !glow) return null;
+  const made = [program(gl, FLY, TYPE), program(gl, PLACE, GLOW)];
+  const [type, glow] = [await finish(gl, made[0]), await finish(gl, made[1])];
+  if (!type || !glow) return null;
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -253,16 +265,16 @@ async function painter(canvas) {
   texture(0, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, letters()), true);
   const held = new Map();
   const plain = texture(1, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)));
-  const bind = (map) => {
-    gl.activeTexture(gl.TEXTURE1);
+  const bind = (unit, map) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
     if (!map) return gl.bindTexture(gl.TEXTURE_2D, plain);
     if (!held.has(map)) {
-      if (held.size > 8) {
+      if (held.size > 11) {
         const [old, tex] = held.entries().next().value;
         gl.deleteTexture(tex);
         held.delete(old);
       }
-      held.set(map, texture(1, () => {
+      held.set(map, texture(unit, () => {
         gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, map.width, map.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, map.data);
       }));
@@ -271,30 +283,47 @@ async function painter(canvas) {
   };
 
   const bare = gl.createVertexArray();
+  const buffer = (data) => {
+    const made = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, made);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    return made;
+  };
   const group = (count, seeds) => {
-    const layout = gl.createVertexArray();
-    const buffers = [0, 1, 2, 3, 4].map(() => gl.createBuffer());
-    gl.bindVertexArray(layout);
-    buffers.forEach((buffer, i) => {
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, i === 4 ? seeds : count * (i % 2 ? 4 : 16), gl.DYNAMIC_DRAW);
-      gl.enableVertexAttribArray(i);
-      if (i === 1 || i === 3) gl.vertexAttribPointer(i, 4, gl.UNSIGNED_BYTE, true, 0, 0);
-      else gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 0, 0);
-    });
-    gl.bindVertexArray(null);
+    const chance = buffer(seeds);
+    const layouts = new Map();
+    const layout = (a, b) => {
+      const key = `${a.id} ${b.id}`;
+      if (layouts.has(key)) return layouts.get(key);
+      const made = gl.createVertexArray();
+      gl.bindVertexArray(made);
+      [a.b, a.cb, b.b, b.cb, chance].forEach((part, i) => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, part);
+        gl.enableVertexAttribArray(i);
+        if (i === 1 || i === 3) gl.vertexAttribPointer(i, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+        else gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 0, 0);
+      });
+      layouts.set(key, made);
+      return made;
+    };
+    let ids = 0;
     return {
-      load(values) {
-        values.forEach((value, i) => {
-          if (!value) return;
-          gl.bindBuffer(gl.ARRAY_BUFFER, buffers[i]);
-          gl.bufferSubData(gl.ARRAY_BUFFER, 0, value);
-        });
+      slot() {
+        const own = { id: ++ids, b: buffer(count * 16), cb: buffer(count * 4) };
+        own.load = (grid) => {
+          for (const key of ['b', 'cb']) {
+            gl.bindBuffer(gl.ARRAY_BUFFER, own[key]);
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, grid[key]);
+          }
+          return own;
+        };
+        return own;
       },
-      draw(values, map) {
-        bind(map);
-        type({ atlas: 0, map: 1, shaped: map ? 1 : 0, box: [0, 0, 1, 1], drift: [0, 0], tilt: [0, 0], way: 0, rain: 0, busy: 0, gate: 0, burn: 0, stars: 0, shown: 1, age: 9, ...values });
-        gl.bindVertexArray(layout);
+      draw(values, a, b = a, first = null, second = first) {
+        bind(1, first);
+        bind(2, second);
+        type({ atlas: 0, mapA: 1, mapB: 2, shapedA: first ? 1 : 0, shapedB: second ? 1 : 0, way: 0, boxA: [0, 0, 1, 1], boxB: [0, 0, 1, 1], moveA: [0, 0], moveB: [0, 0], tilt: [0, 0], turn: 0, rain: 0, busy: 0, open: 1, burn: 0, stars: 0, cells: 0, shown: 1, ...values });
+        gl.bindVertexArray(layout(a, b));
         gl.drawArrays(gl.POINTS, 0, count);
       }
     };
@@ -308,14 +337,8 @@ async function painter(canvas) {
       gl.clearColor(...paper, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
     },
-    body(values, map) {
-      bind(map);
-      fill({ map: 1, drift: [0, 0], edge: 0.9, ...values, fill: map.fill });
-      gl.bindVertexArray(bare);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    },
     glow(values) {
-      glow({ drift: [0, 0], slit: 0, ...values });
+      glow({ slit: 0, core: 1, ...values });
       gl.bindVertexArray(bare);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
@@ -340,6 +363,7 @@ function seeds(count) {
 
 function start() {
   const holder = document.createElement('div');
+  const prints = document.createElement('div');
   const small = Math.min(innerWidth, innerHeight) < 600;
   const count = small ? 4200 : 8200;
   const glyph = small ? 8.5 : 10.5;
@@ -355,20 +379,19 @@ function start() {
   let canvas = document.createElement('canvas');
   holder.append(canvas);
   let paint = null;
-  let open = false;
+  let known = false;
   let main;
   let stars;
   let craft;
-
-  const from = { b: new Float32Array(count * 4), cb: new Uint8Array(count * 4) };
-  let now = { b: new Float32Array(count * 4), cb: new Uint8Array(count * 4), map: null, box: null, size: glyph };
-  let old = null;
-  let scene = null;
-  let ticket = 0;
-  let empty = true;
+  let night;
+  let hull;
   let vessel = null;
 
-  const t = { time: 0, age: 9, way: 0, gate: 0, gateGoal: 0, rain: 0, busy: 0, busyGoal: 0, burn: 0, lift: 0, speed: 0, rise: 0, sun: 0, cruise: 0, sky: 0, night: 1, veil: 0, hush: 0 };
+  const scenes = new Map();
+  let order = [];
+  let change = null;
+
+  const t = { time: 0, open: 1, opening: false, at: -1, rain: 1, busy: 0, busyGoal: 0, burn: 0, lift: 0, speed: 0, sun: 0, cruise: 0, night: 1, hush: 0 };
   const lean = [0, 0];
   const leanGoal = [0, 0];
   let frame = 0;
@@ -379,162 +402,170 @@ function start() {
   let slow = 0;
   let level = 0;
   let half = false;
-  let timer = 0;
+  let paused = false;
 
-  const vector = () => {
-    const angle = (now.map?.aim ?? -2.32) + lean[0] * 1.3 + Math.sin(t.time * 0.11) * 0.14;
+  const vector = (map) => {
+    const angle = (map?.aim ?? -2.32) + lean[0] * 1.3 + Math.sin(t.time * 0.11) * 0.14;
     return [Math.cos(angle), Math.sin(angle) + lean[1] * 0.7];
   };
-  const light = () => {
-    const [x, y] = vector();
+  const light = (map) => {
+    const [x, y] = vector(map);
     const size = Math.hypot(x, y, 0.4);
     return [x / size, y / size, 0.4 / size];
   };
 
-  const toneOf = (grid, i, sun) => {
-    const { map, box, b, cb } = grid;
-    if (!map) return null;
-    const x = clamp(((b[i * 4] - box.left) / box.width) * map.width, 0, map.width - 1) | 0;
-    const y = clamp(((b[i * 4 + 1] - box.top) / box.height) * map.height, 0, map.height - 1) | 0;
-    const at = (y * map.width + x) * 4;
-    const nx = map.data[at + 2] / 127.5 - 1;
-    const ny = map.data[at + 3] / 127.5 - 1;
-    const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-    return cb[i * 4 + 1] / 255 + (Math.max(0, nx * sun[0] + ny * sun[1] + nz * sun[2]) - sun[2]) * 0.8;
+  const goalAt = () => {
+    const y = scrollY;
+    for (let i = 0; i < order.length - 1; i++) {
+      const { leave } = order[i];
+      const { arrive } = order[i + 1];
+      if (y <= leave) return i;
+      if (y < arrive) return i + (y - leave) / (arrive - leave);
+    }
+    return Math.max(0, order.length - 1);
   };
 
-  const freeze = () => {
-    const { b, cb, map } = now;
-    const sun = light();
-    const table = Array.from({ length: 33 }, (_, i) => ramp(stops, i / 32).map((v) => v * 255));
-    const whole = space.height + EDGE * 2;
-    for (let i = 0; i < count; i++) {
-      const j = i * 4;
-      let x;
-      let y;
-      let size;
-      let alpha;
-      let tone;
-      if (t.gate > 0.5) {
-        const side = seed[j + 1] < 0.5 ? -1 : 1;
-        const high = ((seed[j + 1] * 2) % 1) * 2 - 1;
-        const z = (((seed[j + 3] - t.time * 0.2) % 1) + 1) % 1;
-        const d = 0.045 + z * z * 1.5;
-        x = space.width / 2 + (side * Math.max(space.width, 560) * 0.05) / d;
-        y = space.height / 2 + (high * space.height * 0.13) / d;
-        size = clamp(3.4 / Math.pow(d, 0.72), 3, 44);
-        alpha = clamp((1 - z) * 3, 0, 1) * 255;
-        tone = 0.35 + 0.55 * (1 - z);
-        from.b[j + 2] = 0;
-      } else {
-        const k = clamp((t.age - seed[j] * LAG) / SPAN, 0, 1);
-        const e = k * k * (3 - 2 * k);
-        let over = e;
-        if (!t.way) {
-          const mv = Math.sin(Math.PI * k) * 120;
-          x = from.b[j] + (b[j] - from.b[j]) * e + (seed[j + 2] - 0.5) * mv;
-          y = from.b[j + 1] + (b[j + 1] - from.b[j + 1]) * e + (seed[j] - 0.5) * mv;
-        } else {
-          y = from.b[j + 1] + t.way * e * ((b[j + 1] - from.b[j + 1]) * t.way + whole);
-          over = (t.way > 0 ? y > space.height + EDGE : y < -EDGE) ? 1 : 0;
-          x = over ? b[j] : from.b[j];
-          y -= t.way * over * whole;
-        }
-        size = from.b[j + 3] + (b[j + 3] - from.b[j + 3]) * e;
-        from.b[j + 2] += (b[j + 2] - from.b[j + 2]) * over;
-        const plume = map && cb[j] > 128;
-        alpha = from.cb[j + 3] + ((plume ? 0 : cb[j + 3]) - from.cb[j + 3]) * over;
-        if (map) tone = over > 0.5 ? toneOf(now, i, sun) : null;
-        else if (over > 0.5) for (let c = 0; c < 3; c++) from.cb[j + c] = cb[j + c];
-      }
-      from.b[j] = x;
-      from.b[j + 1] = clamp(y + (t.gate > 0.5 ? 0 : -t.lift), -EDGE, space.height + EDGE);
-      from.b[j + 3] = size;
-      from.cb[j + 3] = alpha;
-      if (tone != null) table[Math.round(clamp(tone, 0, 1) * 32)].forEach((v, c) => (from.cb[j + c] = v));
+  const measure = () => {
+    const y = scrollY;
+    const tall = innerHeight;
+    order = [...scenes.values()].filter((scene) => scene.section());
+    for (const scene of order) {
+      const spec = scene.spec();
+      const own = section(scene, y);
+      const parts = spec.tiles ? spec.tiles() : [spec.stage.current];
+      const boxes = parts.map((el) => el.getBoundingClientRect());
+      const top = Math.min(...boxes.map((box) => box.top)) + y;
+      const bottom = Math.max(...boxes.map((box) => box.bottom)) + y;
+      scene.top = clamp((top + bottom) / 2 - tall / 2, own.top, Math.max(own.top, own.bottom - tall));
+      scene.parts = boxes.map(({ left, right, width, height, top: high }) => {
+        const from = high + y - scene.top;
+        return { left, right, width, height, top: from, bottom: from + height };
+      });
+      scene.shape = scene.parts.map((box) => [box.left, box.top, box.width, box.height].map(Math.round)).join();
     }
+    order.sort((a, b) => a.top - b.top);
+    order.forEach((scene, i) => {
+      scene.leave = scene.top + tall * (scene.spec().hold ?? 0.08);
+      scene.arrive = Math.max(scene.top - tall * 0.06, (order[i - 1]?.leave ?? -tall) + tall * 0.3);
+    });
+  };
+  const section = (scene, y) => {
+    const box = scene.section().getBoundingClientRect();
+    return { top: box.top + y, bottom: box.bottom + y };
+  };
+
+  const tell = () => {
+    const at = paint ? t.at : 0;
+    order.forEach((scene, i) => {
+      const shown = !paint ? 1 : scene.grid && t.open > 0.98 ? 1 - smooth(0.02, 0.24, Math.abs(at - i)) : 0;
+      if (Math.abs((scene.told ?? -1) - shown) < 0.004 && (scene.told === shown || (shown > 0 && shown < 1))) return;
+      scene.told = shown;
+      scene.spec().show?.(shown);
+    });
   };
 
   const fit = () => {
-    space.width = holder.clientWidth || innerWidth;
+    const { width, height } = space;
+    space.width = document.documentElement.clientWidth;
     space.height = holder.clientHeight || innerHeight;
     ratio = sharp;
-    if (!paint) return;
-    canvas.width = Math.round(space.width * ratio);
-    canvas.height = Math.round(space.height * ratio);
-    const { b, cb } = sky(space, small ? 150 : 380);
-    stars.load([b, cb, b, cb]);
-    placeShip();
+    if (paint) {
+      canvas.width = Math.round(space.width * ratio);
+      canvas.height = Math.round(space.height * ratio);
+      if (width !== space.width || height !== space.height) {
+        night.load(sky(space, small ? 150 : 380));
+        placeShip();
+      }
+    }
+    return width !== space.width || height !== space.height;
   };
 
   const placeShip = async () => {
-    const { map } = (await single('ship').catch(() => null)) || {};
-    if (!paint || !map) return;
-    const wide = small ? space.width * 0.52 : clamp(space.width * 0.25, 230, 460);
-    const box = { left: 0, top: 0, width: wide, height: (wide * map.height) / map.width };
-    const made = { box, map, b: new Float32Array(1100 * 4), cb: new Uint8Array(1100 * 4) };
-    const next = random(17);
-    for (let i = 0, tries = 0; i < 1100 && tries < 30000; tries++) {
-      const x = next();
-      const y = next();
-      const at = (((y * map.height) | 0) * map.width + ((x * map.width) | 0)) * 4;
-      if (map.data[at] < 128) continue;
-      made.b.set([x * box.width, y * box.height, 0, small ? 4 : 5], i * 4);
-      made.cb.set([0, map.data[at + 1], 0, 255], i * 4);
-      i++;
-    }
-    craft.load([made.b, made.cb, made.b, made.cb]);
+    const wide = small ? space.width * 0.72 : clamp(space.width * 0.36, 300, 760);
+    const made = await gather({ type: 'ship', box: { left: 0, top: 0, width: wide, height: wide * 0.15 } }, space, 1100, small ? 6.6 : 8.6).catch(() => null);
+    if (!paint || !made) return;
+    hull.load(made);
     vessel = made;
+    stay(1);
   };
 
   const stay = (seconds, quick = 0) => {
     const at = performance.now();
     awake = Math.max(awake, at + seconds * 1000);
     lively = Math.max(lively, at + quick * 1000);
-    if (!frame && paint && !document.hidden) {
+    if (!frame && paint && !paused && !document.hidden) {
       last = at;
       frame = requestAnimationFrame(tick);
     }
   };
 
-  const draw = () => {
-    const { night } = t;
-    const dark = night > 0.01;
-    const rim = 0.4 + 0.55 * night;
-    const area = [space.width, space.height];
-    const base = { area, ratio, time: t.time, tones: stops.flat(), light: light(), paper };
-    paint.clear(paper);
-    if (dark) stars.draw({ ...base, stars: 1, tilt: lean.map((v) => v * 0.5), drift: [0, t.sky], shown: night * (1 - t.gate * 0.6) * (1 - t.hush * 0.6) });
-    const { map, box } = now;
-    const formed = clamp((t.age - 0.62) / 0.5, 0, 1);
-    const [lx, ly] = vector();
-    if (dark && t.gate > 0.01) {
-      const reach = Math.max(area[0], area[1]) * 0.75;
-      paint.glow({ ...base, box: [area[0] / 2 - reach, area[1] / 2 - reach, reach * 2, reach * 2], power: t.gate * 0.8 * night, slit: 1 });
+  const pair = () => {
+    if (change) {
+      const { scene, slot, grid, age } = change;
+      return { a: { ...scene, slot, grid }, b: scene, turn: age / SPAN };
     }
-    if (dark && box && t.sun > 0.01) {
+    const at = clamp(t.at, 0, order.length - 1);
+    const i = Math.min(Math.floor(at), Math.max(0, order.length - 2));
+    const a = order[i];
+    const b = order[i + 1] || a;
+    if (!a?.grid && !b?.grid) return null;
+    if (!a.grid) return { a: b, b, turn: 1 };
+    if (!b.grid) return { a, b: a, turn: 0 };
+    return { a, b, turn: a === b ? 0 : at - i };
+  };
+
+  const draw = () => {
+    const dark = t.night > 0.01;
+    const area = [space.width, space.height];
+    const y = scrollY;
+    const base = { area, ratio, time: t.time, tones: stops.flat(), paper };
+    const gate = 1 - t.open;
+    paint.clear(paper);
+    if (dark) stars.draw({ ...base, stars: 1, tilt: lean.map((v) => v * 0.5), moveA: [0, (-y * 0.14) % area[1]], shown: t.night * (1 - gate * 0.6) * (1 - t.hush * 0.6) }, night);
+    if (dark && gate > 0.01) {
+      const reach = Math.max(...area) * 0.75;
+      paint.glow({ ...base, box: [area[0] / 2 - reach, area[1] / 2 - reach, reach * 2, reach * 2], power: gate * 0.8 * t.night, slit: 1 });
+    }
+    const set = pair();
+    if (!set) return;
+    const near = set.turn > 0.5 ? set.b : set.a;
+    if (dark && near.grid.box && t.sun > 0.01) {
+      const { map, box } = near.grid;
+      const [lx, ly] = vector(map);
       const [dx, dy, dr] = map.disc || [0.5, 0.5, 0.4];
-      const r = dr * box.width;
-      const out = r * (0.5 + 0.53 * t.rise);
+      const out = dr * box.width * (0.5 + 0.53 * t.sun);
       const size = Math.hypot(lx, ly);
       const x = box.left + dx * box.width + (lx / size) * out;
-      const y = box.top + dy * box.height + (ly / size) * out - t.lift;
-      const reach = Math.max(area[0], area[1]) * (small ? 0.62 : 0.5);
-      paint.glow({ ...base, box: [x - reach, y - reach, reach * 2, reach * 2], power: t.sun * night });
+      const high = box.top + dy * box.height + (ly / size) * out + near.top - y;
+      const reach = Math.max(...area) * (small ? 0.62 : 0.5);
+      paint.glow({ ...base, box: [x - reach, high - reach, reach * 2, reach * 2], power: t.sun * t.night });
     }
     if (dark && vessel && t.cruise > 0.01) {
-      const { box: hull } = vessel;
-      const path = space.width + hull.width * 2;
-      const x = space.width + hull.width * 0.2 - ((t.time * (small ? 11 : 19) + path * 0.42) % path);
-      const y = space.height * (small ? 0.13 : 0.2) + Math.sin(t.time * 0.09) * 8;
-      const values = { ...base, box: [0, 0, hull.width, hull.height], drift: [x, y], shown: t.cruise * night };
-      paint.body({ ...values, edge: 0.4 }, vessel.map);
-      craft.draw({ ...values, rain: 0 }, vessel.map);
+      const { box, map } = vessel;
+      const path = space.width + box.width * 2;
+      const x = space.width + box.width * 0.2 - ((t.time * (small ? 11 : 19) + path * 0.42) % path);
+      const high = space.height * (small ? 0.13 : 0.2) + Math.sin(t.time * 0.09) * 8 - y;
+      const values = { ...base, boxA: [0, 0, box.width, box.height], moveA: [x, high], lightA: light(map), shown: t.cruise * t.night };
+      craft.draw({ ...values, cells: 1 }, hull, hull, map, null);
+      craft.draw(values, hull, hull, map, null);
     }
-    if (old?.map && t.age < 0.3) paint.body({ ...base, box: old.place, drift: [0, 0], shown: 1 - t.age / 0.3, edge: rim }, old.map);
-    const place = box ? [box.left, box.top, box.width, box.height] : [0, 0, 1, 1];
-    if (map && formed > 0) paint.body({ ...base, box: place, drift: [0, -t.lift], shown: formed * (1 - t.gate), edge: rim }, map);
-    if (t.veil < 0.99) main.draw({ ...base, shown: 1 - t.veil, box: place, drift: [0, -t.lift], tilt: lean, age: t.age, way: t.way, rain: t.rain, busy: t.busy, gate: t.gate, burn: t.burn }, map);
+    const side = ({ grid: { box, map }, top, id }) => [box ? [box.left, box.top, box.width, box.height] : [0, 0, 1, 1], [0, top - y - (id === 'contact' ? t.lift : 0)], light(map)];
+    const [boxA, moveA, lightA] = side(set.a);
+    const [boxB, moveB, lightB] = side(set.b);
+    const way = change ? 0 : WAYS.indexOf(set.b.spec().enter || 'flow');
+    if (dark && way === 1 && t.open > 0.98) {
+      const line = smooth(0.2, 0.45, set.turn) * (1 - smooth(0.78, 0.98, set.turn));
+      const slide = smooth(0.42, 0.78, set.turn);
+      const wide = area[0] * 1.5 + (boxB[2] * 2.4 - area[0] * 1.5) * slide;
+      const high = area[1] / 2 + (boxB[1] + boxB[3] / 2 + moveB[1] - area[1] / 2) * slide;
+      const x = area[0] / 2 + (boxB[0] + boxB[2] / 2 - area[0] / 2) * slide;
+      if (line > 0.01) paint.glow({ ...base, box: [x - wide / 2, high - wide / 2, wide, wide], power: line * 0.7 * t.night, core: 0 });
+    }
+    const shown = 1 - Math.max(...[[set.a, set.turn], [set.b, 1 - set.turn]].map(([scene, away]) => (scene.spec().covers && t.open > 0.98 ? 1 - smooth(0.02, 0.2, away) : 0)));
+    if (shown < 0.01) return;
+    const values = { ...base, boxA, boxB, moveA, moveB, lightA, lightB, turn: set.turn, way, tilt: lean, rain: t.rain, busy: t.busy, open: t.open, burn: t.burn, shown };
+    if (dark && t.open > 0.98 && (set.turn < 0.4 || set.turn > 0.6)) main.draw({ ...values, cells: 1 }, set.a.slot, set.b.slot, set.a.grid.map, set.b.grid.map);
+    main.draw(values, set.a.slot, set.b.slot, set.a.grid.map, set.b.grid.map);
   };
 
   const giveUp = () => {
@@ -542,22 +573,24 @@ function start() {
     frame = 0;
     paint.gl.getExtension('WEBGL_lose_context')?.loseContext();
     paint = null;
+    change = null;
     ({ stops, paper } = goal);
     canvas = document.createElement('canvas');
     holder.replaceChildren(canvas);
+    ratio = Math.min(devicePixelRatio, 1.5);
     fit();
-    if (scene) form(scene, true);
+    print();
   };
 
-  const ease = (key, goal, rate) => {
-    t[key] += (goal - t[key]) * rate;
+  const ease = (key, to, rate) => {
+    t[key] += (to - t[key]) * rate;
   };
 
   const tick = (at) => {
     frame = 0;
-    if (!paint) return;
+    if (!paint || paused) return;
     const gap = Math.min(at - last, 100);
-    const quick = at < lively || t.age < 1.4 || t.gate > 0.01 || t.speed > 0 || t.busy > 0.05;
+    const quick = at < lively || change || t.opening || t.open < 0.99 || t.speed > 0 || t.busy > 0.05;
     if ((!quick || half) && at - drawn < 30) {
       frame = requestAnimationFrame(tick);
       return;
@@ -566,20 +599,37 @@ function start() {
     const step = gap / 1000;
     const soft = 1 - Math.exp(-step * 5);
     t.time += step;
-    t.age += step;
-    if (t.gate > 0 && !t.gateGoal) t.gate = Math.max(0, t.gate - step * 60);
-    ease('rain', scene?.type === 'wall' ? 0 : 1, soft);
+    const to = goalAt();
+    if (t.at < 0) t.at = Math.round(to);
+    if (change) {
+      change.age += step;
+      if (change.age >= SPAN) {
+        const { scene, next } = change;
+        change = null;
+        if (next) turn(scene, next);
+      }
+    } else if (Math.abs(to - t.at) > 0.0005) {
+      ease('at', to, 1 - Math.exp(-step * 9));
+      lively = Math.max(lively, at + 200);
+    } else t.at = to;
+    if (t.opening) {
+      t.open = Math.min(1, t.open + step / 1.7);
+      if (t.open === 1) t.opening = false;
+    }
+    const near = order[Math.round(t.at)];
+    const spec = near?.spec() || {};
+    const close = near?.grid ? 1 - smooth(0.04, 0.4, Math.abs(t.at - Math.round(t.at))) : 0;
+    const clear = t.open > 0.75 ? 1 : 0;
     ease('busy', t.busyGoal, soft);
     ease('night', look.paper === 'space' ? 1 : 0, 1 - Math.exp(-step * 7));
-    ease('hush', scene && !scene.ship ? 1 : 0, soft);
-    ease('veil', scene?.type === 'wall' && t.age > 1.5 ? 1 : 0, 1 - Math.exp(-step * 9));
+    ease('hush', spec.ship ? 1 - close : 1, soft);
     const shift = 1 - Math.exp(-step * 7);
     stops = stops.map((stop, i) => stop.map((v, c) => v + (goal.stops[i][c] - v) * shift));
     paper = paper.map((v, c) => v + (goal.paper[c] - v) * shift);
-    ease('rise', scene?.sun && t.age > 1 ? 1 : 0, 1 - Math.exp(-step * (scene?.sun ? 0.9 : 6)));
-    ease('sun', scene?.sun && t.age > 0.9 ? 1 : 0, 1 - Math.exp(-step * (scene?.sun ? 1.4 : 9)));
-    ease('cruise', scene?.ship && t.age > 1.1 ? 1 : 0, 1 - Math.exp(-step * (scene?.ship ? 1.2 : 9)));
-    ease('sky', (scene?.rank || 0) * -70, 1 - Math.exp(-step * 2.6));
+    const sunny = spec.sun && !change ? close * clear : 0;
+    ease('sun', sunny, 1 - Math.exp(-step * (sunny > t.sun ? 1.6 : 7)));
+    const cruising = spec.ship ? close * clear : 0;
+    ease('cruise', cruising, 1 - Math.exp(-step * (cruising > t.cruise ? 1.4 : 9)));
     lean[0] += (leanGoal[0] + (small ? Math.sin(t.time * 0.5) * 0.1 : 0) - lean[0]) * (1 - Math.exp(-step * 3.4));
     lean[1] += (leanGoal[1] - lean[1]) * (1 - Math.exp(-step * 3.4));
     if (t.speed > 0) {
@@ -589,8 +639,9 @@ function start() {
         t.lift += t.speed * step;
       }
       if (t.lift > space.height * 1.7) t.speed = 0;
-    }
+    } else if (t.lift && near?.id !== 'contact') t.lift = t.burn = 0;
     draw();
+    tell();
     drawn = at;
     if (quick) slow = gap > (half ? 48 : 27) ? slow + (gap > 60 ? 3 : 1) : Math.max(0, slow - 0.4);
     if (slow > 14) {
@@ -606,139 +657,168 @@ function start() {
     if (at < awake) frame = requestAnimationFrame(tick);
   };
 
-  const still = (grid) => {
-    canvas.width = Math.round(space.width * ratio);
-    canvas.height = Math.round(space.height * ratio);
-    const night = look.paper === 'space';
-    const pen = canvas.getContext('2d');
-    const css = (tone, alpha = 1) => `rgb(${ramp(stops, clamp(tone, 0, 1)).map((v) => Math.round(v * 255)).join(' ')} / ${alpha})`;
+  const toneOf = ({ map, box, b, cb }, i, sun) => {
+    const x = clamp(((b[i * 4] - box.left) / box.width) * map.width, 0, map.width - 1) | 0;
+    const y = clamp(((b[i * 4 + 1] - box.top) / box.height) * map.height, 0, map.height - 1) | 0;
+    const at = (y * map.width + x) * 4;
+    const nx = map.data[at + 2] / 127.5 - 1;
+    const ny = map.data[at + 3] / 127.5 - 1;
+    const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    const flat = Math.hypot(sun[0], sun[1]) * (Math.hypot(nx, ny) + 1e-4);
+    const rim = Math.pow(Math.max(0, (nx * sun[0] + ny * sun[1]) / flat), 5) * clamp((0.4 - nz) / 0.35, 0, 1);
+    return cb[i * 4 + 1] / 255 + (Math.max(0, nx * sun[0] + ny * sun[1] + nz * sun[2]) - sun[2]) * 0.8 + rim * 0.4;
+  };
+
+  const css = (tone, alpha = 1) => `rgb(${ramp(stops, clamp(tone, 0, 1)).map((v) => Math.round(v * 255)).join(' ')} / ${alpha})`;
+
+  const sheet = (own, height) => {
+    own.width = Math.round(space.width * ratio);
+    own.height = Math.round(height * ratio);
+    const pen = own.getContext('2d');
     pen.scale(ratio, ratio);
+    return pen;
+  };
+
+  const heaven = () => {
+    const pen = sheet(canvas, space.height);
     pen.fillStyle = papers[look.paper][0];
     pen.fillRect(0, 0, space.width, space.height);
-    if (night) {
-      const { b, cb } = sky(space, small ? 120 : 280);
-      for (let i = 0; i < b.length / 4; i++) {
-        if (!cb[i * 4]) continue;
-        pen.fillStyle = css(0.35 + (cb[i * 4 + 1] / 255) * 0.6, 0.7);
-        pen.fillRect(b[i * 4], b[i * 4 + 1], b[i * 4 + 3] * 0.6, b[i * 4 + 3] * 0.6);
-      }
+    if (look.paper !== 'space') return;
+    const { b, cb } = sky(space, small ? 120 : 280);
+    for (let i = 0; i < b.length / 4; i++) {
+      if (!cb[i * 4]) continue;
+      pen.fillStyle = css(0.35 + (cb[i * 4 + 1] / 255) * 0.6, 0.7);
+      pen.fillRect(b[i * 4], b[i * 4 + 1], b[i * 4 + 3] * 0.6, b[i * 4 + 3] * 0.6);
     }
-    const sun = light();
-    const { map, box, b, cb } = grid;
-    if (map && scene?.sun && night) {
+  };
+
+  const still = ({ grid, spec, top, id }) => {
+    let own = prints.querySelector(`[data-of="${id}"]`);
+    if (!grid?.map || spec().covers) return own?.remove();
+    if (!own) {
+      own = document.createElement('canvas');
+      own.dataset.of = id;
+      prints.append(own);
+      if (!calm.matches) own.animate({ opacity: [0, 1] }, 300);
+    }
+    const dark = look.paper === 'space';
+    const { map, box, b, cb, size } = grid;
+    const tall = Math.max(space.height, box.top + box.height + 20);
+    Object.assign(own.style, { top: `${top}px`, width: `${space.width}px`, height: `${tall}px` });
+    const pen = sheet(own, tall);
+    const sun = light(map);
+    if (spec().sun && dark) {
       const [dx, dy, dr] = map.disc || [0.5, 0.5, 0.4];
       const x = box.left + (dx + sun[0] * dr * 1.08) * box.width;
       const y = box.top + dy * box.height + sun[1] * dr * 1.08 * box.width;
       const glow = pen.createRadialGradient(x, y, 0, x, y, box.width * 0.9);
       [[0, '#fff'], [0.035, '#fff'], [0.06, css(0.7, 0.5)], [0.3, css(0.6, 0.12)], [1, css(0.6, 0)]].forEach(([stop, tone]) => glow.addColorStop(stop, tone));
       pen.fillStyle = glow;
-      pen.fillRect(0, 0, space.width, space.height);
+      pen.fillRect(0, 0, space.width, tall);
     }
-    const layer = document.createElement('canvas');
-    layer.width = canvas.width;
-    layer.height = canvas.height;
-    const over = layer.getContext('2d');
-    if (map) {
-      const mask = document.createElement('canvas');
-      mask.width = map.width;
-      mask.height = map.height;
-      const cut = new ImageData(map.width, map.height);
-      for (let i = 0; i < map.width * map.height; i++) {
-        const nx = map.data[i * 4 + 2] / 127.5 - 1;
-        const ny = map.data[i * 4 + 3] / 127.5 - 1;
-        const tone = map.data[i * 4 + 1] / 255 + (Math.max(0, nx * sun[0] + ny * sun[1] + Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * sun[2]) - sun[2]) * 0.8;
-        const c = ramp(stops, clamp(tone, 0, 1));
-        for (let k = 0; k < 3; k++) cut.data[i * 4 + k] = (paper[k] + (c[k] - paper[k]) * map.fill) * 255;
-        cut.data[i * 4 + 3] = map.data[i * 4];
-      }
-      mask.getContext('2d').putImageData(cut, 0, 0);
-      over.scale(ratio, ratio);
-      over.drawImage(mask, box.left, box.top, box.width, box.height);
-      over.globalCompositeOperation = 'source-atop';
-    } else over.scale(ratio, ratio);
-    over.font = `700 ${grid.size * 0.92}px 'Martian Mono', monospace`;
-    over.textAlign = 'center';
-    over.textBaseline = 'middle';
-    for (let i = 0; i < count; i++) {
-      const j = i * 4;
-      if (cb[j + 3] < 20 || (map && cb[j] > 128)) continue;
-      over.fillStyle = map ? css(toneOf(grid, i, sun)) : `rgb(${cb[j]} ${cb[j + 1]} ${cb[j + 2]})`;
-      over.fillText(seed[j + 2] < 0.74 ? (seed[j + 2] < 0.37 ? '0' : '1') : GLYPHS[2 + ((seed[j + 3] * 13) | 0)], b[j], b[j + 1]);
+    pen.font = `700 ${size * 0.92}px 'Martian Mono', monospace`;
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    const marks = [];
+    for (let j = 0; j < count * 4; j += 4) if (cb[j + 3] > 20 && cb[j] < 128) marks.push(j);
+    if (dark) {
+      pen.fillStyle = papers.space[0];
+      for (const j of marks) pen.fillRect(b[j] - b[j + 3] * 0.31, b[j + 1] - b[j + 3] * 0.48, b[j + 3] * 0.62, b[j + 3] * 0.96);
     }
-    pen.setTransform(1, 0, 0, 1, 0, 0);
-    pen.drawImage(layer, 0, 0);
+    for (const j of marks) {
+      pen.fillStyle = css(toneOf(grid, j / 4, sun));
+      pen.fillText(seed[j + 2] < 0.74 ? (seed[j + 2] < 0.37 ? '0' : '1') : GLYPHS[2 + ((seed[j + 3] * 13) | 0)], b[j], b[j + 1]);
+    }
   };
 
-  const form = async (next, quiet = false) => {
-    const mine = ++ticket;
-    const before = scene;
-    scene = next;
-    clearTimeout(timer);
-    if (!open) await opening;
-    if (mine !== ticket) return false;
+  const print = () => {
+    heaven();
+    order.forEach(still);
+    tell();
+  };
+
+  const turn = (scene, made) => {
+    const { slot, grid } = scene;
+    scene.slot = (scene.spare || main.slot()).load(made);
+    scene.spare = slot;
+    scene.grid = made;
+    change = { scene, slot, grid, age: 0 };
+    stay(75, 2);
+  };
+
+  const build = async (scene, moving) => {
+    const mine = (scene.ticket = (scene.ticket || 0) + 1);
+    await opened;
+    if (mine !== scene.ticket || !scenes.has(scene.id)) return;
+    const { type, value, sit, sink } = scene.spec();
+    scene.built = scene.shape;
     let made = null;
     try {
-      made = await gather(next, space, count, glyph);
+      made = await gather({ type, value, sit, sink, parts: scene.parts }, space, count, glyph);
     } catch (error) {
       console.error(error);
     }
-    if (mine !== ticket) return false;
-    if (!made) {
-      next.onFormed?.();
-      return false;
-    }
+    if (mine !== scene.ticket || !made) return;
     if (!paint) {
-      now = made;
-      still(made);
-      if (!quiet) holder.animate({ opacity: [0, 1] }, 260);
-      next.onFormed?.();
-      return true;
+      scene.grid = made;
+      still(scene);
+      tell();
+      return;
     }
-    const gated = t.gate > 0.5;
-    if (!quiet || t.age < 1.3) freeze();
-    if (now.map) old = { map: now.map, place: [now.box.left, now.box.top - t.lift, now.box.width, now.box.height] };
-    now = made;
-    main.load([from.b, from.cb, made.b, made.cb]);
-    t.gate = t.gateGoal = 0;
-    t.lift = t.speed = t.burn = t.veil = 0;
-    t.way = quiet || gated || empty || !before || before.rank === next.rank ? 0 : before.rank < next.rank ? 1 : -1;
-    t.age = quiet ? 9 : 0;
-    if (!quiet && before?.rank !== next.rank) t.rise = 0;
-    if (empty) setTimeout(warm, 1600, [['wall'], [innerWidth > innerHeight ? 'planets' : 'horizon'], ['rocket']]);
-    empty = false;
-    stay(75, quiet ? 0.3 : 2);
-    if (next.onFormed) timer = setTimeout(next.onFormed, quiet ? 0 : 1080);
-    return true;
+    if (moving && change?.scene === scene) change.next = made;
+    else if (moving && scene.grid && Math.abs(t.at - order.indexOf(scene)) < 0.5) turn(scene, made);
+    else {
+      if (change?.scene === scene) change = null;
+      scene.slot = (scene.slot || main.slot()).load(made);
+      scene.grid = made;
+    }
+    stay(75, 0.4);
   };
 
-  const opening = (calm.matches ? Promise.resolve(null) : painter(canvas).catch(() => null)).then(async (made) => {
+  let pending = 0;
+  const review = (moving) => {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(() => {
+      const resized = known && fit();
+      measure();
+      if (!paint && known && resized) heaven();
+      const y = goalAt();
+      const work = order.map((scene, i) => [scene, Math.abs(i - y)]).filter(([scene]) => scene.built !== scene.shape || resized);
+      work.sort((a, b) => a[1] - b[1]).forEach(([scene]) => build(scene, moving === true && !resized));
+      if (!paint && known) prints.childNodes.forEach((own) => (own.style.top = `${scenes.get(own.dataset.of)?.top ?? 0}px`));
+      stay(75, 0.4);
+    });
+  };
+  const watch = new ResizeObserver(() => review());
+
+  const opened = (calm.matches ? Promise.resolve(null) : painter(canvas).catch(() => null)).then(async (made) => {
     paint = made;
-    open = true;
+    known = true;
     if (made) {
       main = made.group(count, seed);
       stars = made.group(small ? 150 : 380, seeds(small ? 150 : 380));
       craft = made.group(1100, seeds(1100));
+      night = stars.slot();
+      hull = craft.slot();
       canvas.addEventListener('webglcontextlost', () => paint && giveUp());
     } else {
       await document.fonts.load("700 48px 'Martian Mono'", GLYPHS).catch(() => {});
       canvas = document.createElement('canvas');
       holder.replaceChildren(canvas);
-      ratio = Math.min(devicePixelRatio, 2);
+      ratio = sharp = Math.min(devicePixelRatio, 1.5);
     }
     fit();
-    if (t.gateGoal) stay(20, 20);
+    if (!made) heaven();
+    if (t.open < 1) stay(20, 20);
     return Boolean(made);
   });
 
   let wait = 0;
   addEventListener('resize', () => {
     clearTimeout(wait);
-    wait = setTimeout(() => {
-      fit();
-      if (scene) form(scene, true);
-    }, 120);
+    wait = setTimeout(review, 140);
   });
-
+  addEventListener('scroll', () => stay(75, 0.3), { passive: true });
   addEventListener(
     'pointermove',
     (e) => {
@@ -749,7 +829,7 @@ function start() {
     },
     { passive: true }
   );
-  for (const kind of ['keydown', 'touchstart', 'wheel']) addEventListener(kind, () => stay(75), { passive: true });
+  for (const kind of ['keydown', 'touchstart']) addEventListener(kind, () => stay(75), { passive: true });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       cancelAnimationFrame(frame);
@@ -759,36 +839,60 @@ function start() {
 
   return {
     holder,
+    prints,
     look,
-    fit,
-    ready: () => Promise.all([opening, single('logo')]),
-    show: form,
+    review,
+    watch: (el) => watch.observe(el),
+    join(id, spec) {
+      const scene = { id, spec, section: () => document.getElementById(id), grid: null };
+      scenes.set(id, scene);
+      review();
+      return () => {
+        scenes.delete(id);
+        if (change?.scene === scene) change = null;
+        prints.querySelector(`[data-of="${id}"]`)?.remove();
+        review();
+      };
+    },
+    alter(id) {
+      const scene = scenes.get(id);
+      if (scene?.built) build(scene, true);
+    },
+    async ready() {
+      await Promise.all([opened, single('logo')]);
+      for (let i = 0; i < 160 && !order[Math.round(goalAt())]?.grid; i++) await new Promise((done) => setTimeout(done, 25));
+    },
     tunnel() {
-      t.gate = t.gateGoal = 1;
+      t.open = 0;
       stay(20, 20);
+    },
+    begin() {
+      if (t.open < 1) t.opening = true;
+      stay(75, 3);
+    },
+    rest(on) {
+      paused = on;
+      if (!on) stay(75, 1);
     },
     stir(on) {
       t.busyGoal = on ? 1 : 0;
       stay(75, on ? 25 : 1.5);
     },
     launch() {
-      if (!paint || scene?.type !== 'rocket' || t.speed) return;
+      if (!paint || t.speed) return;
       t.speed = 1;
       stay(75, 6);
     },
-    dress(change) {
-      if (Object.keys(change).every((key) => look[key] === change[key])) return;
-      Object.assign(look, change);
+    dress(next) {
+      if (Object.keys(next).every((key) => look[key] === next[key])) return;
+      Object.assign(look, next);
       goal = { stops: tones(look), paper: parse(papers[look.paper][0]) };
       if (!paint) ({ stops, paper } = goal);
-      if (!paint && scene && open) still(now);
+      if (!paint && known) print();
       stay(75, 1);
     },
-    refit() {
-      if (scene) form(scene, true);
-    },
     get state() {
-      return { still: open && !paint, level, ratio, age: t.age, gate: t.gate };
+      return { still: known && !paint, level, ratio, half, at: t.at, goal: goalAt(), open: t.open, order: order.map(({ id, top, leave, arrive, grid }) => [id, top, leave, arrive, Boolean(grid)]) };
     }
   };
 }

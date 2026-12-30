@@ -48,17 +48,9 @@ function ask(job, ...args) {
     .catch(() => local(job, args));
 }
 
-const plain = ({ left, top, right, bottom, width, height }) => ({ left, top, right, bottom, width, height });
-
-export function gather({ type, value, sit, sink = 1, element, tiles }, { width, height }, total, glyph) {
-  const box = element && plain(element.getBoundingClientRect());
-  if (box) box.height *= sink;
-  const rects = tiles?.().map((el) => plain(el.getBoundingClientRect()));
-  return ask('make', { type, value, sit, box, rects }, { width, height }, total, glyph);
+export function gather({ type, value, sit, sink = 1, parts, box: given }, { width, height }, total, glyph) {
+  const box = given || { ...parts[0], height: parts[0].height * sink };
+  return ask('make', { type, value, sit, box, rects: type === 'wall' ? parts : null }, { width, height }, total, glyph);
 }
 
 export const single = (type, value) => ask('single', type, value);
-
-export async function warm(list) {
-  if (worker) for (const [type, value] of list) await single(type, value).catch(() => null);
-}

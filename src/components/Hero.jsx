@@ -5,12 +5,12 @@ import Typed from './Typed';
 import useCode from '../lib/useCode';
 import './Hero.css';
 
-export default function Hero({ id, active, rank, ready, shape, settings, changed, act }) {
+export default function Hero({ id, active, ready, shape, settings, changed, act }) {
   const stage = useRef(null);
   const [line, setLine] = useState(0);
-  useCode(active && ready, stage, { ...shape, rank, sun: true, ship: true });
+  useCode(id, stage, { ...shape, sun: true, ship: true, hold: 0.06 });
   return (
-    <Screen id={id} active={active} label="Paul Alcantara" className="hero">
+    <Screen id={id} label="Paul Alcantara" className="hero">
       <div className="hero-stage" ref={stage} />
       <div className="hero-text">
         <h1 className="name">

@@ -49,7 +49,7 @@ function finish(width, height, data, extra) {
   let cover = 0;
   for (let i = 0; i < width * height; i++) if (data[i * 4] > 110) cover++;
   if (cover < 40) return null;
-  return { width, height, data, cover: cover / (width * height), depth: 0.05, fill: 0.12, ...extra };
+  return { width, height, data, cover: cover / (width * height), depth: 0.05, ...extra };
 }
 
 function bevel(solid, width, height, strength) {
@@ -159,7 +159,7 @@ export const logo = () =>
         data[i + 3] = 127.5 + ny * 127;
       }
     }
-    return finish(width, height, data, { depth: 0.16, fill: 0.16, disc: [left / 2.16, top / 2.79, 1 / 2.16] });
+    return finish(width, height, data, { depth: 0.16, disc: [left / 2.16, top / 2.79, 1 / 2.16] });
   });
 
 export const picture = (src, options) =>
@@ -284,7 +284,7 @@ export const rocket = () =>
   keep('rocket', async () => {
     const wide = 260;
     const along = 1000;
-    const it = body(wide, along, { depth: 0.12, fill: 0.55 });
+    const it = body(wide, along, { depth: 0.12 });
     const mid = 130;
     const part = (from, to, radius, light) => it.turn({ along, middle: mid, from, to, radius, light });
     it.plate([[mid - 50, 700], [mid - 124, 880], [mid - 124, 930], [mid - 50, 880]], 0.5, -0.5, 0);
@@ -304,20 +304,20 @@ export const ship = () =>
   keep('ship', async () => {
     const along = 1000;
     const tall = 150;
-    const it = body(along, tall, { depth: 0, fill: 0.72 });
+    const it = body(along, tall, { depth: 0 });
     const mid = 75;
     const part = (from, to, radius, light, middle = mid, near = 0) => it.turn({ along, middle, from, to, radius, light, upright: false, near });
     const lines = (count, width, base, low) => (t) => ((t * count) % 1 < width ? low : base);
     part(0, 0.035, () => 1.6, 0.5);
-    part(0.03, 0.2, (t) => 34 * Math.pow(t, 0.55), (t) => (t > 0.42 && t < 0.52 ? 0.02 : 0.56));
-    part(0.2, 0.31, () => 34, lines(4, 0.08, 0.56, 0.14));
+    part(0.03, 0.2, (t) => 34 * Math.pow(t, 0.55), (t) => (t > 0.42 && t < 0.52 ? 0.02 : 0.76));
+    part(0.2, 0.31, () => 34, lines(4, 0.08, 0.76, 0.14));
     part(0.31, 0.335, (t) => 34 - 14 * t, 0.22);
-    part(0.335, 0.66, () => 17, lines(13, 0.18, 0.46, 0.12));
-    it.plate([[455, 10], [540, 10], [556, 62], [440, 62]], 0.6, 0, -0.35);
-    it.plate([[455, 140], [540, 140], [556, 88], [440, 88]], 0.34, 0, 0.35);
+    part(0.335, 0.66, () => 17, lines(13, 0.18, 0.64, 0.12));
+    it.plate([[455, 10], [540, 10], [556, 62], [440, 62]], 0.74, 0, -0.35);
+    it.plate([[455, 140], [540, 140], [556, 88], [440, 88]], 0.5, 0, 0.35);
     for (const x of [470, 492, 514]) it.plate([[x, 10], [x + 3, 10], [x + 3, 62], [x, 62]], 0.1);
     part(0.66, 0.7, (t) => 17 + 26 * t, 0.24);
-    part(0.7, 0.87, () => 43, lines(3, 0.05, 0.56, 0.12));
+    part(0.7, 0.87, () => 43, lines(3, 0.05, 0.76, 0.12));
     part(0.87, 0.9, (t) => 43 - 9 * t, 0.2);
     for (const y of [-24, 24, 0]) part(0.895, 1, (t) => 9 + 9 * Math.sqrt(t), 0.34, mid + y, y ? 0 : 4);
     for (const x of [0.225, 0.245, 0.265, 0.285]) part(x, x + 0.008, () => 5, 0.02, mid - 8, 60);
@@ -341,7 +341,7 @@ const noise = (() => {
 
 export const planets = () =>
   keep('planets', async () => {
-    const it = body(520, 900, { depth: 0.1, fill: 0.2, disc: [0.5, 642 / 900, 256 / 520], aim: -Math.PI / 2 });
+    const it = body(520, 900, { depth: 0.1, disc: [0.5, 642 / 900, 256 / 520], aim: -Math.PI / 2 });
     it.ball(260, 62, 34, () => 0.4);
     await pause();
     it.ball(260, 258, 92, (x, y) => 0.24 + 0.3 * noise(x * 3 + 9, y * 3 + 4));
@@ -352,7 +352,7 @@ export const planets = () =>
 
 export const horizon = () =>
   keep('horizon', async () => {
-    const it = body(900, 420, { depth: 0.05, fill: 0.2, disc: [0.5, 700 / 420, 680 / 900], aim: -Math.PI / 2 });
+    const it = body(900, 420, { depth: 0.05, disc: [0.5, 700 / 420, 680 / 900], aim: -Math.PI / 2 });
     it.ball(450, 700, 680, (x, y) => 0.14 + 0.5 * noise(x * 6 + 20 + y, y * 16 + 3 + Math.sin(x * 5) * 0.6));
     return it.done();
   });

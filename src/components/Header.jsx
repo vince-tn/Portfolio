@@ -1,14 +1,14 @@
 import { logoBox, logoPath } from '../lib/logo';
 import './Header.css';
 
-export default function Header({ sections, current, go }) {
+export default function Header({ sections, current, go, lit }) {
   const open = (id) => (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     go(id, { record: true, focus: true });
   };
   return (
-    <header className="header">
+    <header className={lit ? 'header is-lit' : 'header'}>
       <a className={current === 'top' ? 'header-logo is-home' : 'header-logo'} href="/" onClick={open('top')} aria-label="Back to the start">
         <svg viewBox={logoBox} aria-hidden="true">
           <path d={logoPath} fillRule="evenodd" />

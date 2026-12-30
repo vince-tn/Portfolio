@@ -1,0 +1,145 @@
+.tv {
+  position: absolute;
+  top: var(--tv-top);
+  left: var(--tv-left);
+  width: var(--tv-width);
+  height: var(--tv-height);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tv:focus-visible {
+  z-index: 2;
+  outline-offset: 0.7em;
+}
+
+.tv-glass {
+  position: absolute;
+  inset: -2%;
+  overflow: hidden;
+}
+
+.is-lit .tv-glass {
+  background: #020504;
+}
+
+.tv-picture,
+.tv-fault {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 600%;
+  opacity: 0;
+}
+
+.tv-picture {
+  transition: opacity 0.7s;
+}
+
+.tv.is-on .tv-picture {
+  opacity: 1;
+  animation: tv-roll 0.52s steps(4) infinite;
+}
+
+.tv.is-on .tv-fault {
+  animation: tv-fault 6.4s step-end infinite;
+}
+
+@keyframes tv-roll {
+  to {
+    transform: translateY(-66.6667%);
+  }
+}
+
+@keyframes tv-fault {
+  0%,
+  31%,
+  34.5%,
+  72%,
+  76% {
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-66.6667%);
+  }
+
+  32.5%,
+  70% {
+    opacity: 1;
+    transform: translateY(-83.3333%);
+  }
+
+  74% {
+    opacity: 1;
+    transform: translateY(-66.6667%);
+  }
+}
+
+.tv-snow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.tv.is-on .tv-snow {
+  opacity: 0.1;
+}
+
+.tv-snow span,
+.flood span {
+  position: absolute;
+  inset: -64px;
+  background-size: 128px;
+  image-rendering: pixelated;
+}
+
+.tv.is-on .tv-snow span,
+.flood.is-on span {
+  animation: tv-snow 0.36s step-end infinite;
+}
+
+.tv.is-on:hover .tv-snow {
+  opacity: 0.3;
+}
+
+@keyframes tv-snow {
+  0% {
+    transform: translate(0, 0);
+  }
+
+  17% {
+    transform: translate(-41px, 23px);
+  }
+
+  34% {
+    transform: translate(37px, -52px);
+  }
+
+  51% {
+    transform: translate(-19px, -31px);
+  }
+
+  68% {
+    transform: translate(54px, 44px);
+  }
+
+  85% {
+    transform: translate(-58px, 9px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv.is-on .tv-picture,
+  .tv.is-on .tv-fault,
+  .tv.is-on .tv-snow span {
+    animation: none;
+  }
+
+  .tv-snow,
+  .tv-picture {
+    transition: none;
+  }
+}

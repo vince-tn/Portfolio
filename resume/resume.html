@@ -8,7 +8,7 @@
 @font-face { font-family: 'Martian Mono'; src: url(../public/fonts/martian-mono.woff2); font-weight: 100 800; font-stretch: 75% 112.5%; }
 @page { size: 210mm 297mm; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font: 400 9.1pt/1.43 'Host Grotesk', sans-serif; color: #06110b; -webkit-print-color-adjust: exact; }
+body { font: 400 9pt/1.41 'Host Grotesk', sans-serif; color: #06110b; -webkit-print-color-adjust: exact; }
 a { color: inherit; text-decoration: none; }
 ul { list-style: none; }
 .page { position: relative; width: 210mm; height: 297mm; overflow: hidden; }
@@ -18,11 +18,11 @@ h1 { font-weight: 500; font-size: 27pt; line-height: 1.06; letter-spacing: -0.05
 header p { margin-top: 3mm; color: #46f594; font-size: 11pt; letter-spacing: -0.02em; }
 .contact { display: flex; justify-content: space-between; gap: 1mm 4mm; padding: 5mm 14mm 0; font-weight: 500; font-size: 8.3pt; white-space: nowrap; }
 .body { display: grid; grid-template-columns: 1fr 56mm; gap: 9mm; padding: 6mm 14mm 0; }
-h2 { color: #0a7a41; font-weight: 500; font-size: 11.5pt; line-height: 1; letter-spacing: -0.04em; margin: 5.2mm 0 2.2mm; }
+h2 { color: #0a7a41; font-weight: 500; font-size: 11.5pt; line-height: 1; letter-spacing: -0.04em; margin: 4.8mm 0 2.1mm; }
 .col > :first-child { margin-top: 0; }
 h3 { font-size: 9.8pt; font-weight: 600; line-height: 1.3; }
 h3 a { font-weight: 400; }
-.item { margin-bottom: 2.6mm; }
+.item { margin-bottom: 2.4mm; }
 .item li, .item p { text-wrap: pretty; }
 .item li { padding-left: 3.2mm; position: relative; }
 .item li::before { content: ''; position: absolute; left: 0; top: 1.5mm; width: 1.1mm; height: 1.9mm; background: #0a7a41; }
@@ -48,14 +48,34 @@ b { font-weight: 600; }
 <main class="col">
 <div class="item"><p>Full stack developer who takes web apps from interface to database to deployment. Works with React, Vue, Node.js and PHP, runs services on Linux and Docker, and has a background in computer engineering, automation and machine learning.</p></div>
 
-<h2>Projects</h2>
+<h2>Experience</h2>
 <div class="item">
-<h3>CovaU customer portal and websites. <a href="https://www.covau.com.au">covau.com.au</a></h3>
+<h3>Webmaster, CovaU Energy, remote, Oct 2025 to present. <a href="https://www.covau.com.au">covau.com.au</a></h3>
 <ul>
-<li>Built the My Account customer portal for CovaU, an Australian energy retailer.</li>
-<li>Manage the main website and help with the signup page.</li>
+<li>Built the Australian energy retailer's My Account customer portal, manage its main website and help with the signup page.</li>
 </ul>
 </div>
+<div class="item">
+<h3>Webmaster, NAIS Corp, Pasig, Oct 2025 to present</h3>
+<ul>
+<li>Maintain websites and the Linux servers behind them.</li>
+</ul>
+</div>
+<div class="item">
+<h3>Web Developer, freelance and personal projects, Dec 2022 to Dec 2025</h3>
+<ul>
+<li>Built web apps and back ends, some of them in PHP.</li>
+</ul>
+</div>
+<div class="item">
+<h3>IT Department Intern, Sydenham Laboratories, Aug to Sep 2023</h3>
+<ul>
+<li>Developed internal web tools in JavaScript, including a meeting reservation system, reducing admin work by about 30%.</li>
+<li>Troubleshot computer hardware, software and network issues, and tracked office assets and inventory.</li>
+</ul>
+</div>
+
+<h2>Projects</h2>
 <div class="item">
 <h3>MK4 Auto Care Point of Sale, 2026. <a href="https://mk4.kimberlyglazing.ph">mk4.kimberlyglazing.ph</a></h3>
 <ul>
@@ -67,14 +87,14 @@ b { font-weight: 600; }
 <h3>Universal Helpdesk, 2026. <a href="https://servicedesk.taildc3340.ts.net/">servicedesk.taildc3340.ts.net</a></h3>
 <ul>
 <li>Developed an internal helpdesk in PHP (CodeIgniter 4) and MySQL that sorts, routes and answers tickets in a chat thread (team project).</li>
-<li>Connected n8n workflows to a local Ollama model, with the whole stack running in Docker.</li>
+<li>Connected n8n workflows to a local Ollama model, all in Docker.</li>
 </ul>
 </div>
 <div class="item">
 <h3>Business websites, 2026. <a href="https://www.dunewoodtours.com">dunewoodtours.com</a>, <a href="https://www.tokyotempura.com">tokyotempura.com</a></h3>
 <ul>
 <li>Designed and deployed sites for a Dubai tour company, a tempura franchise and a glass supplier.</li>
-<li>Added online bookings and customer reviews to the DuneWood Adventures tour site.</li>
+<li>Added online bookings and customer reviews to the tour site.</li>
 </ul>
 </div>
 <div class="item">
@@ -92,17 +112,8 @@ b { font-weight: 600; }
 <div class="item">
 <h3>Bee Monitoring and Machine Learning, 2024. <a href="https://github.com/vince-tn/Bee-Monitoring-System">Code on GitHub</a></h3>
 <ul>
-<li>Fitted two beehives with 8 infrared sensors on an Arduino Mega, logged live by a Python desktop app.</li>
+<li>Fitted two beehives with 8 infrared sensors, logged by a Python app.</li>
 <li>Trained and compared XGBoost, Random Forest and MLP models on the hive activity data with scikit-learn.</li>
-</ul>
-</div>
-
-<h2>Experience</h2>
-<div class="item">
-<h3>IT Department Intern, Sydenham Laboratories, Aug to Sep 2023</h3>
-<ul>
-<li>Developed internal web tools in JavaScript, including a meeting reservation system, reducing admin work by about 30%.</li>
-<li>Troubleshot computer hardware, software and network issues, and tracked office assets and inventory.</li>
 </ul>
 </div>
 </main>

@@ -5,21 +5,16 @@
   grid-template-columns: auto minmax(0, 40rem);
   align-content: safe center;
   gap: var(--between);
-  padding-bottom: clamp(14px, 5dvh, 56px);
+  padding-bottom: clamp(14px, 5svh, 56px);
 }
 
 .wall {
   display: grid;
   grid-template: repeat(5, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr));
   gap: 5px;
-  width: min(100vw - 2 * var(--edge) - var(--between) - var(--side), (100dvh - var(--head) - clamp(14px, 5dvh, 56px)) * 1.6);
+  width: min(100vw - 2 * var(--edge) - var(--between) - var(--side), (100svh - var(--head) - clamp(14px, 5svh, 56px)) * 1.6);
   aspect-ratio: 16 / 10;
-  opacity: 0;
-}
-
-.work.is-clear .wall {
-  opacity: 1;
-  transition: opacity 0.45s;
+  will-change: opacity;
 }
 
 .wall li {
@@ -87,10 +82,14 @@
 
 .tile .full {
   opacity: 0;
-  transition: opacity 0.35s;
+  transition: opacity 0.5s;
 }
 
-.slot-0 .full,
+.slot-0 .full {
+  transition-duration: 1.1s;
+}
+
+.is-clear .slot-0 .full,
 .tile:focus-visible .full {
   opacity: 1;
 }
@@ -144,7 +143,7 @@
   justify-items: start;
   gap: 0.55em;
   min-height: 4.4em;
-  font-size: clamp(1.3rem, min(2vw, 4.4dvh), 2.5rem);
+  font-size: clamp(1.3rem, min(2vw, 4.4svh), 2.5rem);
   line-height: 1.15;
 }
 
@@ -230,7 +229,7 @@
   .work,
   [data-sides='swapped'] .work {
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(18px, 3dvh, 40px);
+    gap: clamp(18px, 3svh, 40px);
   }
 
   .wall {
@@ -331,7 +330,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .work.is-clear .wall,
   .tile .full {
     transition: none;
   }

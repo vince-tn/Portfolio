@@ -1,13 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { code } from './code';
 
-export default function useCode(active, target, scene, onFormed) {
+export default function useCode(id, stage, scene) {
   const latest = useRef(null);
-  latest.current = { ...scene, target, onFormed };
+  latest.current = { ...scene, stage };
   const { type, value } = scene;
-  useEffect(() => {
-    if (!active) return;
-    const { target: place, ...rest } = latest.current;
-    code().show({ ...rest, element: place?.current });
-  }, [active, type, value]);
+  useLayoutEffect(() => code().join(id, () => latest.current), [id]);
+  useEffect(() => code().alter(id), [id, type, value]);
 }

@@ -17,10 +17,10 @@ const single = (word) => {
 const object = (text) => lookup.get(text) || lookup.get(single(text));
 
 const article = (name) => (/^(jeans|glasses|sunglasses|skis|swords|scissors|chains|french fries|grapes|cherries|pancakes|headphones|theatre masks|footprints|paw prints|bacon|spaghetti|sushi|rice|popcorn|money|poop|coral|meditation|honey|milk|bread|corn|broccoli|soap)$/.test(name) ? '' : /^(earth|saturn|statue of liberty|tokyo tower|mount fuji|sun|full moon)$/.test(name) ? 'the ' : /^[aeiou8]/.test(name) && !/^(uni|ufo)/.test(name) ? 'an ' : 'a ');
-const title = { work: 'Work', about: 'About', skills: 'Skills', contact: 'Contact', top: 'the start' };
+const title = { work: 'Work', about: 'About', skills: 'Skills', contact: 'Contact', experience: 'my experience', top: 'the start' };
 
 const place = (text) =>
-  ({ work: 'work', projects: 'work', project: 'work', about: 'about', 'about me': 'about', skills: 'skills', skill: 'skills', stack: 'skills', experience: 'about', education: 'about', contact: 'contact', 'contact me': 'contact', top: 'top', home: 'top', start: 'top', beginning: 'top' })[text];
+  ({ work: 'work', projects: 'work', project: 'work', about: 'about', 'about me': 'about', skills: 'skills', skill: 'skills', stack: 'skills', experience: 'experience', education: 'experience', jobs: 'experience', career: 'experience', contact: 'contact', 'contact me': 'contact', top: 'top', home: 'top', start: 'top', beginning: 'top' })[text];
 
 const paint = (text) => ({ grey: 'white', gray: 'white', purple: 'lavender', default: 'space', original: 'space', sand: 'beige', cream: 'beige', black: 'space', dark: 'space', night: 'space', light: 'white' })[text] || text;
 const dye = (text) => ({ green: 'matrix', default: 'matrix', original: 'matrix', yellow: 'gold', golden: 'gold', orange: 'gold', violet: 'purple', grey: 'white', gray: 'white' })[text] || text;
@@ -83,6 +83,7 @@ export function understand(raw) {
     if (sections.includes(value)) {
       return hide ? done(`${title[value]} is hidden.`, { do: 'hide', value }) : done(`Here’s ${title[value]}.`, { do: 'show', value }, { do: 'go', value });
     }
+    if (!hide && places.includes(value)) return done(`Here’s ${title[value]}.`, { do: 'go', value });
   }
   if ((m = plain.match(/^(?:go to|open|take me to|show me|see)(?: the| your| my)? ([a-z ]+?)(?: section| page)?$/))) {
     const value = place(m[1]);

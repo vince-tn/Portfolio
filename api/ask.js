@@ -1,5 +1,5 @@
 import { featured, others } from '../src/data/projects.js';
-import { history as experience, tools, web } from '../src/data/skills.js';
+import { jobs, study, tools, web } from '../src/data/skills.js';
 import { choices, clean, places, sections } from '../src/data/controls.js';
 import { shapes } from '../src/data/shapes.js';
 
@@ -11,7 +11,8 @@ const facts = [
   `Projects:\n${featured.map(({ name, text, stack, links }) => `- ${name}: ${text} Built with ${stack.join(', ')}. ${links.map(([label, url]) => `${label}: ${url}`).join(', ')}`).join('\n')}`,
   `Smaller projects:\n${others.map(({ name, year, text }) => `- ${name} (${year}): ${text}`).join('\n')}`,
   `Skills:\n${[...web, ...tools].map(([group, items]) => `- ${group}: ${items.join(', ')}`).join('\n')}`,
-  `Experience and education:\n${experience.map(([title, place, when]) => `- ${title}: ${place}, ${when}`).join('\n')}`,
+  `Experience, from Paul's LinkedIn, in Paul's words:\n${jobs.map(([title, place, when, note]) => `- ${title}, ${place}, ${when}. ${note}`).join('\n')}`,
+  `Education:\n- ${study.join(', ')}`,
   'At Sydenham Laboratories, August to September 2023, Paul built internal web tools in JavaScript, including a meeting reservation system, and supported hardware, software and networks.',
   'Paul was a CarSiGMA scholar from 2020 to 2024 and a delegate in the Central Student Government from 2021 to 2023.',
   'Paul has profiles on Letterboxd, Goodreads, Spotify and MyAnimeList, linked under About. The résumé is linked in the menu. Email, phone and a message form are under Contact.'
@@ -37,7 +38,7 @@ Changing the page: the hero shows a shape made of small code characters, mostly 
 ${Object.entries(choices).map(([name, values]) => `- ${name}: ${{ background: 'page colour, space is the default black', colour: 'colour of the code, matrix is the default green and white', art: 'where the shape sits, the name moves to the other side', size: 'shape size', text: 'text size', spacing: 'space around things', sides: 'swap pictures and text' }[name]}. One of: ${values.join(', ')}.`).join('\n')}
 - order: section order, first to last, separated by commas, from: ${sections.join(', ')}.
 - hide or show: one section from the same list.
-- go: open a section. One of: ${places.join(', ')}. Use it only when the visitor asks to see or open something.
+- go: open a section. One of: ${places.join(', ')}. Use it only when the visitor asks to see or open something. experience is the white room behind the television under About, with Paul's jobs and education.
 - reset: put everything back. The value is empty.
 - For a mood or theme, pick a page colour, a code colour and a shape that suit it, all together.`;
 

@@ -11,7 +11,7 @@
   align-items: center;
   justify-content: flex-end;
   width: 30px;
-  height: min(22px, 5dvh);
+  height: min(22px, 5svh);
   padding-right: 8px;
 }
 

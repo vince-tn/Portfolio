@@ -61,8 +61,11 @@ export const tools = [
   ['Design and video', ['Figma', 'Photoshop', 'Premiere Pro', 'After Effects', 'DaVinci Resolve', 'Vegas Pro', 'OBS']]
 ];
 
-export const history = [
-  ['Research presenter', 'CvSU CEIT Research Colloquium', '2025'],
-  ['BS Computer Engineering', "Cavite State University, Dean's Lister", '2020 to 2024'],
-  ['IT department intern', 'Sydenham Laboratories', '2023']
+export const jobs = [
+  ['Webmaster', 'NAIS Corp', 'Oct 2025 to now', 'I maintain websites and the Linux servers behind them.'],
+  ['Webmaster', 'CovaU Energy', 'Oct 2025 to now', 'I built the My Account portal and manage the main website.'],
+  ['Web developer', 'Personal and freelance projects', 'Dec 2022 to Dec 2025', 'I built web apps and back ends, some of them in PHP.'],
+  ['IT intern', 'Sydenham Laboratories', 'Aug to Sep 2023', 'I built internal web tools and fixed hardware, software and networks.']
 ];
+
+export const study = ['BS Computer Engineering', 'Cavite State University', '2020 to 2024', "Dean's Lister."];

@@ -16,10 +16,10 @@ const ways = [
   ['Reddit', 'reddit', 'https://www.reddit.com/user/vince_tn/']
 ];
 
-function Contact({ id, active, rank }) {
+function Contact({ id }) {
   const [status, setStatus] = useState('idle');
   const stage = useRef(null);
-  useCode(active, stage, { type: 'rocket', rank, sit: 1 });
+  useCode(id, stage, { type: 'rocket', enter: 'rain', sit: 1 });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -37,7 +37,7 @@ function Contact({ id, active, rank }) {
   };
 
   return (
-    <Screen id={id} active={active} label="Contact" className="contact">
+    <Screen id={id} label="Contact" className="contact">
       <div className="contact-text">
         <h2>Contact</h2>
         <ul className="ways">

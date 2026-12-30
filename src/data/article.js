@@ -65,11 +65,12 @@ From Paul's MyAnimeList, 181 finished, 3,238 episodes or about 54 days, scored o
 From Paul's Goodreads, nine books read, 3.44 average out of 5. Pride and Prejudice 4, Bakemonogatari parts 1 and 2 by NisiOisiN 4, The Handmaid's Tale 3, To Kill a Mockingbird 3, To the Hilt by Dick Francis 3, The Great Gatsby 3. Two more aren't listed here.
 
 ## Music
-From Paul's Spotify, under the name Vincen't, with four public playlists.
+Paul's favourite song is When the Sun Hits by Slowdive. Paul likes shoegaze, and among the bands Paul likes are Radiohead, Slowdive and my bloody valentine.
+Paul's Spotify, under the name Vincen't, has four public playlists.
 - Assorted, 881 songs: the everything playlist. It includes The Beatles, ABBA, Arctic Monkeys, Alvvays, Avicii, Bastille, Adele, a-ha, Air Supply, Asobi Seksu, AC/DC, Aerosmith, Beach Bunny, Arcade Fire and songs from Arcane.
 - Local Disk (C:), 162 songs: Filipino music. Mostly Eraserheads, then IV of Spades, Kamikazee, Cueshé, Mayonnaise, Bamboo, Ben&Ben, December Avenue, The Itchyworms, Moonstar88, Orange & Lemons, Gloc-9 and Cup of Joe.
 - Meadows, 24 pieces: quiet piano and film music. Joe Hisaishi, Debussy's Clair de Lune, Satie's Gymnopédie No. 1, C418's Wet Hands from Minecraft, Littleroot Town from Pokémon, Omori, Undertale, and themes from Amélie, La La Land, Her, Up and Eternal Sunshine of the Spotless Mind.
-- Alt 255, 20 songs: hazy guitar music by Slowdive, my bloody valentine, Asobi Seksu, The 1975, beabadoobee, Wolf Alice, TV Girl, The Marías, Vaundy and Muse.
+- Alt 255, 20 songs: shoegaze and alternative, with When the Sun Hits by Slowdive, and songs by my bloody valentine, Asobi Seksu, The 1975, beabadoobee, Wolf Alice, TV Girl, The Marías, Vaundy and Muse.
 
 ## This website
 The look draws on three things: the code of The Matrix, the calm space of 2001: A Space Odyssey, and the cold blue screens of the anime Serial Experiments Lain. It was green like The Matrix first, then Paul decided blue looked better. Almost every picture is built from small code characters, mostly 0 and 1. It runs on React, Vite and WebGL, with no animation library.

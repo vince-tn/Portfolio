@@ -1,24 +1,28 @@
+import { useState } from 'react';
+import Stage from './components/Stage';
 import Header from './components/Header';
-import About from './components/About';
+import Intro from './components/Intro';
 import Projects from './components/Projects';
+import About from './components/About';
 import Skills from './components/Skills';
 import Footer from './components/Footer';
 import './App.css';
 
+export default function App() {
+  const [sent, setSent] = useState(false);
 
-function App() {
   return (
     <>
+      <Stage sent={sent} />
       <Header />
-      {/* <About /> */}
-      <div className="bg-wrapped">
+      <main>
+        <Intro />
+        <Projects />
+        <div className="dawn" data-scene="dawn" aria-hidden="true" />
         <About />
-        <Projects/>
-        <Skills/>
-        <Footer/>
-      </div>
+        <Skills />
+      </main>
+      <Footer onSent={() => setSent(true)} />
     </>
   );
 }
-
-export default App;

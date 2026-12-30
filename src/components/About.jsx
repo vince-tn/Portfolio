@@ -1,69 +1,24 @@
-import { useEffect, useRef, useState } from "react";
 import './About.css';
 
 export default function About() {
-  const aboutRef = useRef();
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.3 }
-    );
-
-    if (aboutRef.current) {
-      observer.observe(aboutRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <section
-      id="about"
-      ref={aboutRef}
-      className={`about-section ${isVisible ? "fade-in" : ""}`}
-    >
-      <div className="about-container">
-        <div className="about-content">
-          <div className="about-text">
-            <h1>About Me</h1>
-            <p>
-              I'm a Software Developer with strong foundation in JavaScript, ReactJS, VueJS, HTML, CSS and Python.
-            <br/><br/>Outside of coding, I also like to explore movies, books, music, and even anime just like everybody else.
-            </p>
-            <br/>
-            <div className="about-icons">
-              <a href="https://letterboxd.com/Vince_tn/" target="_blank" rel="noopener noreferrer">
-                <img src="/icons/letterboxd.png" alt="Letterboxd" />
-              </a>
-              <a href="https://www.goodreads.com/user/show/193170110-paul-alcantara" target="_blank" rel="noopener noreferrer">
-                <img src="/icons/goodreads.png" alt="Goodreads" />
-              </a>
-              <a href="https://open.spotify.com/user/21ejj7gjbgpyqvi46nbkjbwdq" target="_blank" rel="noopener noreferrer">
-                <img src="/icons/spotify.png" alt="Spotify" />
-              </a>
-              <a href="https://myanimelist.net/profile/Vince_tn" target="_blank" rel="noopener noreferrer">
-                <img src="/icons/mal.png" alt="MyAnimeList" />
-              </a>
-            </div>
-          </div>
-          <div className="about-button">
-            <button
-              onClick={() => window.open(
-                "https://drive.google.com/file/d/1eJGj_DXfvW37jKMgg3A5RHoutqDC5GrL/view?usp=sharing",
-                "_blank"
-              )}
-              >
-              <span className="arrow"></span>→ Check out my CV
-            </button>
-          </div>
-        </div>
+    <section id="about" className="about" data-scene="about">
+      <div className="about-text">
+        <h2>So what do you do?</h2>
+        <p>
+          I&apos;m Paul, a full stack developer. I build the part people click, the part that answers them, and the
+          server they both live on.
+        </p>
+        <p>
+          Outside of coding I&apos;m into films (<a href="https://letterboxd.com/Vince_tn/" target="_blank" rel="noopener noreferrer">Letterboxd</a>),
+          books (<a href="https://www.goodreads.com/user/show/193170110-paul-alcantara" target="_blank" rel="noopener noreferrer">Goodreads</a>),
+          music (<a href="https://open.spotify.com/user/21ejj7gjbgpyqvi46nbkjbwdq" target="_blank" rel="noopener noreferrer">Spotify</a>)
+          and anime (<a href="https://myanimelist.net/profile/Vince_tn" target="_blank" rel="noopener noreferrer">MyAnimeList</a>),
+          just like everybody else.
+        </p>
+        <p>
+          <a href="/Paul-Alcantara-Resume.pdf" target="_blank" rel="noopener">Read my résumé</a>
+        </p>
       </div>
     </section>
   );

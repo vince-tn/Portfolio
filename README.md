@@ -15,6 +15,7 @@ OPENROUTER_API_KEY=your key
 
 - `src/data`: projects, skills and colours
 - `src/lib/code.js`: the animation
+- `src/data/article.js`: what the AI knows
 - `api/ask.js`: the AI replies
 - `resume/resume.html`: print to PDF and save as `public/Paul-Alcantara-Resume.pdf`
 

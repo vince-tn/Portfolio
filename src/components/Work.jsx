@@ -3,22 +3,49 @@ import Screen from './Screen';
 import Typed from './Typed';
 import { Stack } from './Icon';
 import { featured, others } from '../data/projects';
+import { snow } from '../lib/snow';
 import { tear } from '../lib/tear';
+import { tilt } from '../lib/tilt';
 import useMedia from '../lib/useMedia';
 import './Work.css';
 
-const swap = { duration: 480, easing: 'cubic-bezier(0.3, 0.9, 0.25, 1)' };
+const banks = [
+  ['left', [0, 1, 2, 3, null, 4]],
+  ['right', [5, 6, 7, 8, 9, null]]
+];
+const sleep = (time) => new Promise((done) => setTimeout(done, time));
+const longest = featured.reduce((a, b) => (b.text.length > a.text.length ? b : a));
+const kept = new Map();
+
+function fetched(src) {
+  if (!kept.has(src)) {
+    const image = new Image();
+    image.src = src;
+    kept.set(src, image);
+  }
+  return kept.get(src);
+}
 
 function Info({ project, live }) {
   const { name, logo, text, stack, links } = project;
   return (
-    <div className="info">
-      <h3>
-        <img className={`mark mark-${logo}`} src={`/logos/${logo}.webp`} alt="" />
-        <Typed text={name} speed={16} play={live} cursor />
-      </h3>
-      <p>{text}</p>
-      <Stack items={stack} />
+    <>
+      <div className="title">
+        <img className="mark" src={`/logos/${logo}.webp`} alt="" />
+        <h3>
+          <Typed text={name} speed={16} play={live} cursor />
+        </h3>
+      </div>
+      <div className="info">
+        <div>
+          <p>{text}</p>
+          <Stack items={stack} />
+        </div>
+        <div className="info-size" aria-hidden="true">
+          <p>{longest.text}</p>
+          <Stack items={longest.stack} />
+        </div>
+      </div>
       <p className="links">
         {links.map(([label, url]) => (
           <a key={url} href={url} target="_blank" rel="noopener noreferrer" aria-label={`${label}, ${name}`}>
@@ -26,116 +53,167 @@ function Info({ project, live }) {
           </a>
         ))}
       </p>
-    </div>
+    </>
   );
 }
 
 function Work({ id, active, near }) {
-  const [slots, setSlots] = useState(() => featured.map((_, i) => i));
+  const [at, setAt] = useState(0);
+  const [frames, setFrames] = useState([0]);
+  const [lit, setLit] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [seen, setSeen] = useState(() => new Set([0]));
   const phone = useMedia('(max-width: 600px)');
   const calm = useMedia('(prefers-reduced-motion: reduce)');
   const wall = useRef(null);
-  const before = useRef(null);
-  const at = slots.indexOf(0);
+  const reel = useRef(null);
+  const wanted = useRef(0);
   const project = featured[at];
+  const large = useCallback((i) => `/work/${featured[i].id}${phone ? '-small' : ''}.webp`, [phone]);
 
-  const tiles = useCallback(() => [...wall.current.querySelectorAll('.tile')], []);
+  const main = useCallback(() => wall.current.querySelector('[data-main]'), []);
+  const tiles = useCallback(() => [...wall.current.querySelectorAll('.bank button')], []);
+  const see = useCallback((i) => setSeen((now) => (now.has(i) ? now : new Set([...now, i]))), []);
+
   const pick = useCallback(
-    (next) => {
-      if (next === at) return;
-      before.current = [at, next].map((i) => [i, tiles()[i].getBoundingClientRect()]);
-      setSlots((now) => now.map((slot, i) => (i === next ? 0 : i === at ? now[next] : slot)));
-      setSeen((now) => (now.has(next) ? now : new Set([...now, next])));
+    async (next) => {
+      if (next === wanted.current) return;
+      wanted.current = next;
+      setAt(next);
+      see(next);
+      tear(main(), true);
+      await Promise.race([
+        fetched(large(next))
+          .decode()
+          .catch(() => {}),
+        sleep(700)
+      ]);
+      if (wanted.current === next) setFrames((now) => [now.at(-1), next]);
     },
-    [at, tiles]
+    [large, main, see]
   );
 
   useLayoutEffect(() => {
-    const moved = before.current;
-    before.current = null;
-    if (!moved || calm) return;
-    for (const [i, from] of moved) {
-      const el = tiles()[i];
-      el.getAnimations().forEach((animation) => animation.cancel());
-      const to = el.getBoundingClientRect();
-      const start = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
-      el.animate({ transform: [start, 'none'], zIndex: [2, 2] }, swap);
+    if (frames.length < 2) return;
+    const [before, after] = reel.current.children;
+    if (calm || !before || !after) {
+      setFrames((now) => now.slice(-1));
+      return;
     }
-    const timer = setTimeout(() => tear(tiles()[moved[1][0]], true), swap.duration - 60);
-    return () => clearTimeout(timer);
-  }, [slots, calm, tiles]);
+    for (const el of [before, after]) el.getAnimations().forEach((animation) => animation.cancel());
+    const roll = { duration: 380, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both' };
+    before.animate({ transform: ['none', 'translateY(-104%)'] }, roll);
+    const turn = after.animate({ transform: ['translateY(104%)', 'translateY(-3.5%)', 'none'], offset: [0, 0.72, 1] }, roll);
+    turn.onfinish = () => {
+      setFrames((now) => (now === frames ? now.slice(-1) : now));
+      tear(main());
+    };
+    return () => {
+      turn.onfinish = null;
+    };
+  }, [frames, calm, main]);
+
+  useEffect(() => tilt(wall.current), []);
 
   useEffect(() => {
     if (near) setLoaded(true);
   }, [near]);
 
   useEffect(() => {
-    if (!active) return;
-    let next = 0;
-    let timer = 0;
-    const more = () => {
-      setSeen((now) => (now.has(next) ? now : new Set([...now, next])));
-      if (++next < featured.length) timer = setTimeout(more, 260);
-    };
-    timer = setTimeout(more, 500);
-    return () => clearTimeout(timer);
+    if (active) setLit(true);
   }, [active]);
 
   useEffect(() => {
     if (!active) return;
-    let timers = [0, 1, 2, 3].map((i) => setTimeout(() => tear(tiles()[(i * 7) % featured.length], !i), 120 + i * 130));
+    let next = 0;
+    let timer = 0;
+    const more = () => {
+      see(next);
+      fetched(large(next));
+      if (++next < featured.length) timer = setTimeout(more, 260);
+    };
+    timer = setTimeout(more, 900);
+    return () => clearTimeout(timer);
+  }, [active, see, large]);
+
+  useEffect(() => {
+    if (!active) return;
+    let timer = 0;
     const more = () => {
       const all = tiles();
-      tear(Math.random() < 0.3 ? all.find((tile) => tile.getAttribute('aria-current')) : all[Math.floor(Math.random() * all.length)]);
-      timers = [setTimeout(more, 1100 + Math.random() * 1900)];
+      tear(Math.random() < 0.25 ? main() : all[Math.floor(Math.random() * all.length)]);
+      timer = setTimeout(more, 1100 + Math.random() * 1900);
     };
-    timers.push(setTimeout(more, 1900));
-    return () => timers.forEach(clearTimeout);
-  }, [active, tiles]);
+    timer = setTimeout(more, 1900);
+    return () => clearTimeout(timer);
+  }, [active, tiles, main]);
 
   useEffect(() => {
     if (!active) return;
     const onKey = (e) => {
       const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!step || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input, textarea, select')) return;
       const next = (at + step + featured.length) % featured.length;
       pick(next);
-      if (wall.current.contains(document.activeElement)) tiles()[next].focus({ preventScroll: true });
+      if (tiles().includes(document.activeElement)) tiles()[next].focus({ preventScroll: true });
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, [active, at, pick, tiles]);
 
-  const press = (i) => (e) => {
-    if (i === at || e.metaKey || e.ctrlKey) return;
-    e.preventDefault();
-    pick(i);
-  };
-
   return (
     <Screen id={id} label="Work" className={`work${active ? ' is-clear' : ''}`}>
       <h2 className="only-read">Work</h2>
-      <ul className="wall" ref={wall}>
-        {featured.map(({ id: name, name: title, links }, i) => (
-          <li key={name} className={`slot-${slots[i]}`}>
-            <a className="tile" href={links[0][1]} target="_blank" rel="noopener noreferrer" aria-label={i === at ? `Visit ${title}` : title} aria-current={i === at ? 'true' : undefined} onClick={press(i)}>
-              {loaded && <img src={`/work/${name}-code.webp`} alt="" decoding="async" />}
-              {loaded && seen.has(i) && <img className="full" src={`/work/${name}${phone ? '-small' : ''}.webp`} alt="" decoding="async" />}
-              <span className="tag">{title}</span>
-            </a>
-          </li>
+      <div className={`wall${lit ? ' is-lit' : ''}`} ref={wall}>
+        <a className="set-main" data-main href={project.links[0][1]} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${project.name}`}>
+          <span className="halo" aria-hidden="true">
+            {loaded && frames.map((i) => <img key={i} src={`/work/${featured[i].id}-glow.webp`} alt="" />)}
+          </span>
+          <span className="glass">
+            {loaded && <img className="code" src={`/work/${project.id}-code.webp`} alt="" decoding="async" />}
+            <span className="roll" ref={reel}>
+              {loaded && frames.map((i) => <img key={i} src={large(i)} alt="" decoding={frames.length > 1 ? 'sync' : 'async'} />)}
+            </span>
+          </span>
+          <span className="case" />
+        </a>
+        {banks.map(([side, all]) => (
+          <ul className={`bank bank-${side}`} key={side}>
+            {all.map((i, slot) =>
+              i === null ? (
+                <li key="spare" className="spare" aria-hidden="true" style={{ '--n': slot * 2 + 1 }}>
+                  <span className="glass">
+                    <span className="static">
+                      <span ref={snow} />
+                    </span>
+                  </span>
+                  <span className="case" />
+                </li>
+              ) : (
+                <li key={i} style={{ '--n': (i * 7) % 10 }}>
+                  <button type="button" aria-pressed={i === at} aria-label={featured[i].name} title={featured[i].name} onClick={() => pick(i)}>
+                    <span className="glass">
+                      {loaded && <img className="code" src={`/work/${featured[i].id}-code.webp`} alt="" decoding="async" />}
+                      {loaded && seen.has(i) && <img className="full" src={`/work/${featured[i].id}-small.webp`} alt="" decoding="async" />}
+                    </span>
+                    <span className="case">
+                      <span>{featured[i].short}</span>
+                    </span>
+                  </button>
+                </li>
+              )
+            )}
+          </ul>
         ))}
-      </ul>
-      <div className="side">
+      </div>
+      <div className="below">
         <Info project={project} live={active} />
         <div className="also">
-          <h3>Smaller projects</h3>
+          <h3>Other projects</h3>
           <ul>
             {others.map(({ name, text, year, url }) => (
               <li key={name}>
-                <a href={url} target="_blank" rel="noopener noreferrer" title={`${text}, ${year}`}>
+                <a href={url} target="_blank" rel="noopener noreferrer" title={[text, year].filter(Boolean).join(', ')}>
                   {name}
                 </a>
               </li>

@@ -1,13 +1,13 @@
-import { choices, clean, places, sections } from '../data/controls';
+import { choices, clean, places, sections, sorry } from '../data/controls';
 import { shapes } from '../data/shapes';
 
-export const names = Object.keys(shapes);
+export const names = [...Object.keys(shapes), 'paul'];
 
 const lookup = new Map([['logo', 'logo'], ['your logo', 'logo'], ['the logo', 'logo']]);
 for (const [name, words] of Object.entries(shapes)) {
   for (const word of words.split('|')) if (word && !lookup.has(word) && !shapes[word]) lookup.set(word, name);
 }
-for (const name of names) lookup.set(name, name);
+for (const name of Object.keys(shapes)) lookup.set(name, name);
 
 const single = (word) => {
   if (/ies$/.test(word)) return `${word.slice(0, -3)}y`;
@@ -23,7 +23,20 @@ const place = (text) =>
   ({ work: 'work', projects: 'work', project: 'work', about: 'about', 'about me': 'about', skills: 'skills', skill: 'skills', stack: 'skills', experience: 'experience', education: 'experience', jobs: 'experience', career: 'experience', contact: 'contact', 'contact me': 'contact', top: 'top', home: 'top', start: 'top', beginning: 'top' })[text];
 
 const paint = (text) => ({ grey: 'white', gray: 'white', purple: 'lavender', default: 'space', original: 'space', sand: 'beige', cream: 'beige', black: 'space', dark: 'space', night: 'space', light: 'white' })[text] || text;
-const dye = (text) => ({ green: 'matrix', default: 'matrix', original: 'matrix', yellow: 'gold', golden: 'gold', orange: 'gold', violet: 'purple', grey: 'white', gray: 'white' })[text] || text;
+const dye = (text) => ({ green: 'matrix', default: 'blue', original: 'blue', yellow: 'gold', golden: 'gold', orange: 'gold', violet: 'purple', grey: 'white', gray: 'white' })[text] || text;
+
+const him = '(paul( vincent)?( alcantara)?|vincent|him|you|yourself|this guy|the owner)';
+const spots = { skills: 'skills', about: 'about', 'about me': 'about', work: 'work', projects: 'work', portfolio: 'work', contact: 'contact', experience: 'experience' };
+const secrets = [
+  [new RegExp(`^(${him}|(so )?who(s| is| are| r)? ${him}|who(s| is) (this|he)( guy)?|who (made|built|created|owns) this( (site|website|page|portfolio))?|((can|could) you )?(please )?(tell me |what do you know |know )?(more |something |a bit |a little )?about ${him}( please)?|introduce ${him}|(show|draw|see)( me)? (${him}|(pauls|his|your) (face|picture|photo|portrait))|what does ${him} look like|what do you look like)$`), 'Paul Alcantara is a full stack developer from the Philippines who builds web apps from the interface to the database, and runs the servers they live on.', [{ do: 'shape', value: 'paul' }]],
+  [/^(wake up( neo)?|(the )?matrix( has (you|me))?)$/, '', [{ do: 'go', value: 'about' }]],
+  [/^(take|bring|fly|get) me to (the )?contacts?( (page|section|form))?$/, '', [{ do: 'go', value: 'contact' }]],
+  [/^(follow )?(the )?white rabbit$/, '', [{ do: 'shape', value: 'rabbit' }]],
+  [/^((ill )?take )?(the )?red pill$/, 'You stay, and the hole goes deeper. It’s one scroll down.', [{ do: 'colour', value: 'red' }, { do: 'shape', value: 'pill' }]],
+  [/^((ill )?take )?(the )?blue pill$/, 'The story ends here. Type “reset” to wake up again.', [{ do: 'colour', value: 'blue' }, { do: 'shape', value: 'pill' }]],
+  [/^(hal )?open (the )?pod bay doors?( hal)?$/, sorry, []],
+  [/^((show|open|see|view|download|get)( me)? )?(the |your |his |pauls )?(resume|résumé|cv)$/, 'The résumé is in the menu at the top.', []]
+];
 
 export function understand(raw) {
   const plain = raw
@@ -40,6 +53,11 @@ export function understand(raw) {
     const checked = clean(actions, names);
     return checked.length === actions.length ? { reply, actions: checked } : null;
   };
+  const spot = spots[plain];
+  if (spot) return done(`Here’s ${title[spot]}.`, { do: 'go', value: spot });
+  const said = plain.replace(/[?…’']+/g, '').trim();
+  const secret = secrets.find(([words]) => words.test(said));
+  if (secret) return done(secret[1], ...secret[2]);
   let m;
 
   if (/^(reset|reset (the )?(page|site|everything)|start over|undo( everything| all)?|back to normal|go back to normal)$/.test(plain)) {

@@ -5,7 +5,6 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 export default function Prime() {
   const [on, setOn] = useState(!calm.matches);
-
   const [drawn, setDrawn] = useState(false);
   const finish = () => setDrawn(true);
 
@@ -15,15 +14,15 @@ export default function Prime() {
   }, [drawn]);
 
   if (!on) return null;
-  return (
-    <div className="about prime" aria-hidden="true" inert>
+  return ['near', 'away'].map((place) => (
+    <div className={`about prime prime-${place}`} key={place} aria-hidden="true" inert>
       <div className="set">
         <picture>
-          <source media="(max-aspect-ratio: 1/1)" srcSet="/art/night-tall.webp" />
+          <source media="(max-aspect-ratio: 5/4)" srcSet="/art/night-tall.webp" />
           <img src="/art/night.webp" alt="" fetchPriority="low" onLoad={finish} onError={finish} />
         </picture>
         <Television on />
       </div>
     </div>
-  );
+  ));
 }

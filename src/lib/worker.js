@@ -1,12 +1,13 @@
-import { make, single } from './places';
+import { make, satellite, single } from './places';
 
-const jobs = { make, single };
+const jobs = { make, satellite, single };
 
 onmessage = async ({ data: { id, job, args, have } }) => {
   try {
     const made = await jobs[job](...args);
     const move = [];
     if (made?.b) move.push(made.b.buffer, made.cb.buffer);
+    if (made?.spots) move.push(...Object.values(made).map(({ buffer }) => buffer));
     if (made?.map) {
       const { key, data } = made.map;
       if (have.includes(key)) made.map = { key };

@@ -8,7 +8,7 @@ import { snow } from '../lib/snow';
 import './About.css';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const tall = '(max-aspect-ratio: 1/1)';
+const tall = '(max-aspect-ratio: 5/4)';
 const sleep = (time) => new Promise((done) => setTimeout(done, time));
 
 function rush(el, target, time) {
@@ -55,13 +55,12 @@ function About({ id, active, near, inside, onInside, lit, colour, led }) {
   here.current = active;
 
   useLayoutEffect(() => {
-    const show = (deep) => {
-      const p = Math.min(1, Math.max(0, (deep - 0.58) / 0.42));
-      const left = (1 - p) ** 2.1;
-      far.current.style.transform = p < 1 ? `scale(${1 / (1 + 34 * left)})` : '';
-      far.current.style.opacity = Math.max(0.004, Math.min(1, p * 5));
-      far.current.style.pointerEvents = p > 0.5 ? '' : 'none';
-      lead.current.style.opacity = Math.min(1, Math.max(0, (p - 0.9) * 10));
+    const show = (deep, close, held) => {
+      const seen = Math.min(1, close * 1.9) * held;
+      far.current.style.transform = close < 1 ? `scale(${1 / (1 + 7 * (1 - close) ** 2)})` : '';
+      far.current.style.opacity = Math.max(0.004, seen * seen * (3 - 2 * seen));
+      far.current.style.pointerEvents = seen > 0.5 ? '' : 'none';
+      lead.current.style.opacity = Math.max(0, close * 4 - 3) * held;
       setOn(deep > 0.03);
     };
     return code().fly({ glass, show });
@@ -71,7 +70,7 @@ function About({ id, active, near, inside, onInside, lit, colour, led }) {
     const el = far.current;
     const aim = () => {
       const tv = glass.current.parentElement;
-      el.style.transformOrigin = `50% ${set.current.offsetTop + tv.offsetTop + tv.offsetHeight / 2}px`;
+      el.style.transformOrigin = `50% ${set.current.offsetTop + tv.offsetTop + glass.current.offsetTop + glass.current.offsetHeight / 2}px`;
     };
     const watch = new ResizeObserver(aim);
     watch.observe(el);
@@ -81,7 +80,7 @@ function About({ id, active, near, inside, onInside, lit, colour, led }) {
 
   const wash = useCallback((light, before, after) => {
     const el = flood.current;
-    el.style.backgroundColor = light ? '#f4f7f5' : '#020504';
+    el.style.backgroundColor = light ? '#f4f6f9' : '#020406';
     el.classList.add('is-on');
     const whole = before + after;
     const shade = el.animate({ opacity: [0, 1, 1, 0], offset: [0, before / whole, (before + 60) / whole, 1] }, { duration: whole });
@@ -92,15 +91,17 @@ function About({ id, active, near, inside, onInside, lit, colour, led }) {
     if (flying.current) return;
     if (calm.matches) return onInside(true);
     flying.current = true;
+    const from = scrollY;
+    const stays = () => here.current && Math.abs(scrollY - from) < 3;
     code().rest(true);
     const flight = rush(set.current, glass.current, 760);
     const words = lead.current.animate({ opacity: [1, 0] }, { duration: 260, fill: 'forwards' });
     await sleep(330);
-    if (here.current) {
+    if (stays()) {
       wash(true, 400, 620);
       await sleep(410);
     }
-    if (here.current) {
+    if (stays()) {
       onInside(true);
       await flight.finished;
     } else code().rest(false);
@@ -132,19 +133,27 @@ function About({ id, active, near, inside, onInside, lit, colour, led }) {
 
   return (
     <Screen id={id} label="About" className={`about${lit ? ' is-lit' : ''}`}>
-      <div className="about-lead" ref={lead}>
-        <h2>About</h2>
-        <p>I&apos;m a full stack developer from the Philippines. I build web apps from the interface to the database, and I run the servers they live on.</p>
-      </div>
-      <div className="far" ref={far}>
-        <div className="set" ref={set}>
-          {near && (
-            <picture>
-              <source media={tall} srcSet={`/art/${lit ? 'day' : 'night'}-tall.webp`} />
-              <img src={`/art/${lit ? 'day' : 'night'}.webp`} alt="" decoding="async" />
-            </picture>
-          )}
-          <Television on={on && near} onClick={enter} glass={glass} colour={colour} />
+      <h2 className="only-read">About</h2>
+      <div className="about-stage">
+        <p className="about-lead" ref={lead}>
+          Just ask{' '}
+          <label htmlFor="prompt">
+            <img src="/art/hal.webp" alt="" />
+            <img src="/art/hal-glow.webp" alt="" />
+            HAL 9000
+          </label>{' '}
+          about me
+        </p>
+        <div className="far" ref={far}>
+          <div className="set" ref={set}>
+            {near && (
+              <picture>
+                <source media={tall} srcSet={`/art/${lit ? 'day' : 'night'}-tall.webp`} />
+                <img src={`/art/${lit ? 'day' : 'night'}.webp`} alt="" decoding="async" />
+              </picture>
+            )}
+            <Television on={on && near} onClick={enter} glass={glass} colour={near && colour} />
+          </div>
         </div>
       </div>
       {(near || open) &&
@@ -152,7 +161,7 @@ function About({ id, active, near, inside, onInside, lit, colour, led }) {
           <>
             <Room ref={room} open={inside} onLeave={leave} />
             <div className="flood" ref={flood} aria-hidden="true">
-              <span style={{ backgroundImage: snow() }} />
+              <span ref={snow} />
             </div>
           </>,
           document.getElementById('over')

@@ -23,8 +23,12 @@ export default function Television({ on, onClick, glass, colour }) {
           <span>{words}</span>
           <span>{words}</span>
         </span>
+        <span className="tv-call" aria-hidden="true">
+          <b>Click here</b>
+          <b>Tap here</b>
+        </span>
         <span className="tv-snow">
-          <span style={{ backgroundImage: snow() }} />
+          <span ref={snow} />
         </span>
       </span>
     </button>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Typed from './Typed';
-import { clean } from '../data/controls';
+import { clean, sorry } from '../data/controls';
 import { code } from '../lib/code';
 import './Ask.css';
 
@@ -8,8 +8,9 @@ const load = () => import('../lib/understand');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const NAME = 'Paul Alcantara';
 const HINT = 'Ask or type a change';
-const lines = ['Ask what Paul built', 'Type “draw a rocket”', 'Type “make it gold”', 'Ask who Paul is', 'Type “show his work”'];
+const lines = ['Wake up, Neo', 'Ask what Paul built', 'Type “Paul”', 'Follow the white rabbit', 'Take Me to Contact', 'Type “draw a rocket”', 'The Matrix has you', 'Type “make it gold”', 'Type “show his work”'];
 const silent = { said: '', reply: '', written: false };
+const refuse = (reason) => `${sorry}\n${reason}`;
 const problems = {
   429: 'That’s a lot of messages. Wait a minute, then try again.',
   off: 'I can’t answer questions right now. You can still type a shape or a change, or ask Paul under Contact.',
@@ -33,7 +34,7 @@ async function answer(message, history, settings, shape) {
   return response.json();
 }
 
-function useIdle(play) {
+function useIdle(play, docked) {
   const text = useRef(null);
   const line = useRef(null);
   useEffect(() => {
@@ -49,7 +50,7 @@ function useIdle(play) {
       return;
     }
     let timer = 0;
-    let turn = 0;
+    let turn = docked ? 0 : 1;
     let at = 0;
     let back = false;
     const step = () => {
@@ -63,18 +64,19 @@ function useIdle(play) {
         next = name ? 3200 : 2500;
       } else if (back && at === 0) {
         back = false;
-        turn++;
+        turn += docked ? 1 : 2;
         next = 380;
       }
       timer = setTimeout(step, next);
     };
-    timer = setTimeout(step, 700);
+    put('', false);
+    timer = setTimeout(step, docked ? 450 : 250);
     return () => clearTimeout(timer);
-  }, [play]);
+  }, [play, docked]);
   return [text, line];
 }
 
-export default function Ask({ open, settings, shape, act }) {
+export default function Ask({ open, docked, settings, shape, act }) {
   const [talk, setTalk] = useState(silent);
   const [busy, setBusy] = useState(false);
   const [value, setValue] = useState('');
@@ -84,7 +86,7 @@ export default function Ask({ open, settings, shape, act }) {
   const whole = useRef(null);
   const box = useRef(null);
   const typing = focused || Boolean(value);
-  const [text, line] = useIdle(open && !typing && !busy);
+  const [text, line] = useIdle(open && !typing && !busy, docked);
   const { said, reply, written } = talk;
 
   const track = useCallback(() => {
@@ -123,11 +125,11 @@ export default function Ask({ open, settings, shape, act }) {
   }, [said, busy]);
 
   const finish = (message, result, { remember = true, written = false } = {}) => {
-    setTalk({ said: message, reply: result.reply, written });
+    setTalk(result.reply ? { said: message, reply: result.reply, written } : silent);
     setValue('');
     track();
     if (result.actions.length) act(result.actions);
-    if (remember) history.current = [...history.current, { role: 'user', text: message }, { role: 'assistant', text: result.reply }].slice(-8);
+    if (remember && result.reply) history.current = [...history.current, { role: 'user', text: message }, { role: 'assistant', text: result.reply.replace(`${sorry}\n`, '') }].slice(-8);
   };
 
   const submit = async (e) => {
@@ -147,14 +149,14 @@ export default function Ask({ open, settings, shape, act }) {
       code().stir(true);
       try {
         const result = await answer(message, history.current, settings, shape);
-        finish(message, { reply: String(result.reply || ''), actions: clean(result.actions, names) }, { written: true });
+        finish(message, { reply: result.failed ? refuse(result.reply) : String(result.reply || ''), actions: clean(result.actions, names) }, { written: true });
       } catch (error) {
         const other = error.status === 429 ? null : guess(message);
         if (other) finish(message, other, { remember: false });
-        else setTalk({ said: message, reply: error.status === 429 ? problems[429] : error.status ? problems.off : problems.lost, written: false });
+        else setTalk({ said: message, reply: refuse(error.status === 429 ? problems[429] : error.status ? problems.off : problems.lost), written: false });
       }
     } catch {
-      setTalk({ said: message, reply: problems.lost, written: false });
+      setTalk({ said: message, reply: refuse(problems.lost), written: false });
     } finally {
       code().stir(false);
       setBusy(false);
@@ -162,11 +164,15 @@ export default function Ask({ open, settings, shape, act }) {
   };
 
   return (
-    <div className={`ask${open ? ' is-open' : ''}${typing ? ' is-typing' : ''}`} ref={whole}>
+    <div className={`ask${open ? ' is-open' : ''}${typing ? ' is-typing' : ''}${busy ? ' is-busy' : ''}`} ref={whole}>
       <form onSubmit={submit}>
+        <label className="hal" htmlFor="prompt" aria-hidden="true">
+          <i />
+        </label>
         <label className="line" ref={line} style={typing ? { '--at': caret.at, '--slide': `${caret.slide}px` } : undefined}>
           <input
             ref={box}
+            id="prompt"
             type="text"
             name="message"
             value={value}
@@ -194,13 +200,9 @@ export default function Ask({ open, settings, shape, act }) {
           {focused && !value && <span className="hint" aria-hidden="true">{HINT}</span>}
           {!caret.range && <b className="cursor" aria-hidden="true" />}
         </label>
-        {busy ? (
-          <i className="lens" aria-hidden="true" />
-        ) : (
-          <button type="submit" tabIndex={value ? 0 : -1} aria-hidden={value ? undefined : 'true'} className={value ? 'ask-send is-on' : 'ask-send'}>
-            Send
-          </button>
-        )}
+        <button type="submit" tabIndex={value && !busy ? 0 : -1} aria-hidden={value && !busy ? undefined : 'true'} className={value && !busy ? 'ask-send is-on' : 'ask-send'}>
+          Send
+        </button>
       </form>
       <div className="talk" role="status">
         {said && <p className="said">{said}</p>}

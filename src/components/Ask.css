@@ -1,9 +1,6 @@
 .ask {
   position: relative;
-  flex: 0 1 28rem;
-  min-width: 0;
-  margin-right: auto;
-  font: 400 clamp(1rem, 1.25vw, 1.375rem) / 1.4 var(--mono);
+  font: 400 1em / 1.4 var(--mono);
   font-stretch: 80%;
   opacity: 0;
   visibility: hidden;
@@ -18,7 +15,7 @@
 .ask form {
   display: flex;
   align-items: center;
-  gap: 0.8em;
+  gap: 0.65em;
 }
 
 .line {
@@ -42,6 +39,7 @@
   opacity: 0.45;
   scale: 0.42 1;
   transform-origin: 0 0;
+  will-change: transform;
   transition:
     scale 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
     opacity 0.3s;
@@ -105,6 +103,11 @@
   transition: opacity 0.2s;
 }
 
+.ask-send:not(.is-on) {
+  position: absolute;
+  visibility: hidden;
+}
+
 .ask-send.is-on {
   opacity: 1;
   pointer-events: auto;
@@ -114,17 +117,47 @@
   color: var(--ink);
 }
 
-.lens {
+.hal {
   flex: none;
-  width: 1.9em;
-  height: 1.9em;
-  background: url('/art/lens.webp') center / contain;
-  animation: watch 0.9s ease-in-out infinite alternate;
+  width: 1.7em;
+  height: 1.7em;
+  background: url('/art/hal.webp') center / contain;
+  cursor: text;
+}
+
+.hal i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: url('/art/hal-glow.webp') center / contain;
+  opacity: 0.55;
+  animation: watch 3.2s steps(16) infinite alternate;
+}
+
+.is-typing .hal i {
+  opacity: 1;
+  animation: none;
+}
+
+.is-busy .hal i {
+  animation: think 0.55s ease-in-out infinite alternate;
 }
 
 @keyframes watch {
   to {
-    scale: 1.5;
+    opacity: 0.95;
+  }
+}
+
+@keyframes think {
+  from {
+    opacity: 0.6;
+    scale: 0.8;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1.16;
   }
 }
 
@@ -155,6 +188,10 @@
   content: '> ';
 }
 
+.reply .typed {
+  white-space: pre-line;
+}
+
 .reply small {
   display: block;
   margin-top: 0.6em;
@@ -162,28 +199,10 @@
   font-size: 0.82em;
 }
 
-@media (max-aspect-ratio: 1/1) and (max-width: 700px) {
-  .ask {
-    font-size: 1rem;
-  }
-
-  .line {
-    height: 2em;
-  }
-
-  .line .hint {
-    line-height: 2em;
-  }
-
-  .talk {
-    top: calc(100% + 2.6rem);
-    left: calc(-1 * var(--mark));
-    width: calc(100vw - 2 * var(--edge));
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .lens {
+  .hal i,
+  .is-busy .hal i {
+    opacity: 1;
     animation: none;
   }
 

@@ -6,12 +6,17 @@
 }
 
 .reel.is-wide {
-  --rest: 14svh;
   --pan: max(100vw, 70svh);
 }
 
 .is-diving + .reel {
-  --lead: 110svh;
+  --lead: 70svh;
+}
+
+@media (pointer: coarse) {
+  .is-diving + .reel {
+    --lead: 25svh;
+  }
 }
 
 [data-still] .reel {

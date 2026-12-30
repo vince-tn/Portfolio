@@ -2,6 +2,7 @@ export const featured = [
   {
     id: 'account',
     name: 'CovaU My Account',
+    short: 'My Account',
     logo: 'covau',
     text: 'Customer portal for an Australian energy retailer. Customers see invoices, pay bills and check their usage. I built it.',
     stack: ['WordPress', 'Next.js'],
@@ -10,6 +11,7 @@ export const featured = [
   {
     id: 'covau',
     name: 'CovaU website',
+    short: 'CovaU',
     logo: 'covau',
     text: 'I manage the main CovaU site, where homes and businesses compare energy plans, and help with the signup page.',
     stack: ['WordPress', 'Next.js'],
@@ -19,16 +21,18 @@ export const featured = [
     ]
   },
   {
-    id: 'ssi',
-    name: 'SSI',
-    logo: 'ssi',
-    text: 'Website for SixSeven Intelligence Corp, an automation, SaaS and consulting company.',
-    stack: ['WordPress'],
-    links: [['Visit site', 'https://project67.ai']]
+    id: 'auxaone',
+    name: 'AuxaOne',
+    short: 'AuxaOne',
+    logo: 'auxaone',
+    text: 'Website for an Australian company that gives businesses a dedicated support team backed by AI.',
+    stack: ['WordPress', 'PHP', 'JavaScript'],
+    links: [['Visit site', 'https://auxaone.com.au']]
   },
   {
     id: 'helpdesk',
     name: 'Universal Helpdesk',
+    short: 'Helpdesk',
     logo: 'helpdesk',
     text: 'Internal helpdesk that reads a ticket with a local AI model, routes it to the right team and drafts the reply. Team project.',
     stack: ['PHP', 'CodeIgniter', 'MySQL', 'n8n', 'Ollama', 'Docker'],
@@ -40,6 +44,7 @@ export const featured = [
   {
     id: 'mk4',
     name: 'MK4 Auto Care',
+    short: 'MK4',
     logo: 'mk4',
     text: 'Point of sale for a car wash. It records every job and works out commissions, bonuses and weekly payslips. Team project.',
     stack: ['React', 'Supabase', 'PostgreSQL', 'GitHub Actions'],
@@ -51,6 +56,7 @@ export const featured = [
   {
     id: 'dunewood',
     name: 'DuneWood Adventures',
+    short: 'DuneWood',
     logo: 'dunewood',
     text: 'Website for a desert safari and city tour company in Dubai, with packages, reviews and online booking.',
     stack: ['JavaScript', 'Node.js', 'Vercel'],
@@ -59,6 +65,7 @@ export const featured = [
   {
     id: 'tempura',
     name: 'Tokyo Tempura',
+    short: 'Tempura',
     logo: 'tempura',
     text: 'Franchise website for a Filipino tempura brand, from the menu to the franchise application.',
     stack: ['HTML', 'CSS', 'JavaScript'],
@@ -67,6 +74,7 @@ export const featured = [
   {
     id: 'kimberly',
     name: 'Kimberly Glazing',
+    short: 'Kimberly',
     logo: 'kimberly',
     text: 'Website for a glass and aluminum supplier, with its services, brands, past work and quote requests.',
     stack: ['JavaScript', 'Vercel'],
@@ -75,6 +83,7 @@ export const featured = [
   {
     id: 'deck',
     name: 'Random Deck Permutation',
+    short: 'Random Deck',
     logo: 'deck',
     text: 'Shuffle a deck of 52 cards, save it, and see how close it comes to every other deck anyone has saved.',
     stack: ['React', 'Node.js', 'Express', 'MongoDB'],
@@ -86,6 +95,7 @@ export const featured = [
   {
     id: 'keystroke',
     name: 'Keystroke Efficiency Test',
+    short: 'Keystroke',
     logo: 'keystroke',
     text: 'Forty-five code editing challenges. Reach the target in as few keystrokes as you can.',
     stack: ['JavaScript', 'HTML', 'CSS'],
@@ -97,6 +107,7 @@ export const featured = [
 ];
 
 export const others = [
+  { name: 'SSI', text: 'Website for SixSeven Intelligence Corp, an automation and consulting company', url: 'https://project67.ai' },
   { name: 'Sakai Taksi', year: 2026, text: 'Taxi app concept', url: 'https://sakai-taksi.vercel.app' },
   { name: 'Bee Monitoring System', year: 2024, text: 'Infrared hive counter on Arduino', url: 'https://github.com/vince-tn/Bee-Monitoring-System' },
   { name: 'Bee Activity Machine Learning', year: 2024, text: 'XGBoost, Random Forest and MLP compared', url: 'https://github.com/vince-tn/Bee-Activity-Machine-Learning' },

@@ -1,10 +1,12 @@
 import { codes, papers } from './colours.js';
 
+export const sorry = 'I’m sorry, Dave. I’m afraid I can’t do that.';
+
 export const sections = ['skills', 'about', 'work', 'contact'];
 
 export const defaults = {
   background: 'space',
-  colour: 'matrix',
+  colour: 'blue',
   art: 'right',
   size: 'normal',
   text: 'normal',

@@ -2,10 +2,11 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const between = (a, b) => a + Math.random() * (b - a);
 
 export function tear(tile, hard = false) {
-  if (calm.matches || !tile || tile.querySelector('.tear')) return;
-  const [code, full] = tile.querySelectorAll('img');
-  const lead = tile.getAttribute('aria-current');
-  const from = lead ? code : full?.complete ? full : code;
+  const glass = tile?.querySelector('.glass');
+  if (calm.matches || !glass || glass.querySelector('.tear')) return;
+  const coded = glass.querySelector('.code');
+  const full = glass.querySelector('.full');
+  const from = !tile.hasAttribute('data-main') && full?.complete ? full : coded;
   if (!from?.complete) return;
   const layer = document.createElement('span');
   layer.className = 'tear';
@@ -24,6 +25,6 @@ export function tear(tile, hard = false) {
     );
     top += high + between(4, 24);
   }
-  tile.append(layer);
+  glass.append(layer);
   setTimeout(() => layer.remove(), time + 110);
 }

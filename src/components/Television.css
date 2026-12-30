@@ -25,7 +25,7 @@
 }
 
 .is-lit .tv-glass {
-  background: #020504;
+  background: #020406;
 }
 
 .tv-logo {
@@ -103,11 +103,12 @@
   }
 }
 
-.tv-words {
+.tv-words,
+.tv-call {
   position: absolute;
   inset: 0;
   opacity: 0;
-  color: #d9ffe9;
+  color: #deecff;
   font: 600 max(9.5px, calc(var(--set) * var(--tv-type))) / 1.22 var(--mono);
   white-space: nowrap;
   font-stretch: 78%;
@@ -120,25 +121,51 @@
   inset: 0;
   display: grid;
   place-content: center;
-  background: #020504;
+  background: #020406;
 }
 
 .tv-words .cursor {
-  background: #47f795;
+  background: var(--glow);
 }
 
-.tv-words > span + span {
-  clip-path: inset(30% 0 56% 0);
-  opacity: 0;
+.tv-call {
+  display: grid;
+  place-content: center;
+  background: #020406;
 }
 
-.tv-words > span:last-child {
-  clip-path: inset(52% 0 36% 0);
+.tv-call b {
+  padding: 0.24em 0.5em 0.3em;
+  background: var(--glow);
+  color: #020406;
+  font-weight: inherit;
+}
+
+.tv-call b + b {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .tv-call b {
+    display: none;
+  }
+
+  .tv-call b + b {
+    display: block;
+  }
+}
+
+.tv.is-on .tv-call {
+  animation: tv-call 7.2s step-end infinite;
+}
+
+.tv.is-on .tv-call b {
+  animation: tv-flash 7.2s step-end infinite;
 }
 
 .tv.is-on .tv-words {
   opacity: 1;
-  animation: tv-words 7.6s step-end infinite;
+  animation: tv-words 7.2s step-end infinite;
 }
 
 .tv.is-on .tv-words > span + span {
@@ -150,27 +177,59 @@
 }
 
 @keyframes tv-words {
-  0%,
-  79%,
-  82.5% {
-    opacity: 0;
-  }
-
-  9%,
-  12%,
-  81% {
-    opacity: 1;
-    transform: none;
-  }
-
-  11% {
+  0% {
     opacity: 1;
     transform: translate(3%, -34%);
   }
 
-  78% {
+  1.2%,
+  40% {
+    opacity: 1;
+    transform: none;
+  }
+
+  38% {
     opacity: 1;
     transform: translate(-2%, 22%);
+  }
+
+  39.2%,
+  40.8% {
+    opacity: 0;
+  }
+}
+
+@keyframes tv-call {
+  0%,
+  61.8%,
+  98.6% {
+    opacity: 0;
+  }
+
+  61%,
+  97.8% {
+    opacity: 1;
+    transform: translate(-3%, 26%);
+  }
+
+  62.6% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tv-flash {
+  0%,
+  73.4%,
+  82.8%,
+  92.2% {
+    opacity: 1;
+  }
+
+  70.4%,
+  79.8%,
+  89.2% {
+    opacity: 0;
   }
 }
 
@@ -218,7 +277,7 @@
 .flood span {
   position: absolute;
   inset: -64px;
-  background-size: 128px;
+  background-size: cover;
   image-rendering: pixelated;
 }
 
@@ -262,6 +321,8 @@
   .tv.is-on .tv-picture,
   .tv.is-on .tv-fault,
   .tv.is-on .tv-words,
+  .tv.is-on .tv-call,
+  .tv.is-on .tv-call b,
   .tv.is-on .tv-words > span + span,
   .tv.is-on .tv-snow span {
     animation: none;
@@ -270,5 +331,15 @@
   .tv-snow,
   .tv-picture {
     transition: none;
+  }
+
+  .tv.is-on .tv-words > span {
+    padding-bottom: 1.8em;
+  }
+
+  .tv.is-on .tv-call {
+    padding-top: 2.6em;
+    background: none;
+    opacity: 1;
   }
 }

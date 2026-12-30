@@ -54,3 +54,4 @@ export function gather({ type, value, sit, sink = 1, parts, box: given }, { widt
 }
 
 export const single = (type, value) => ask('single', type, value);
+export const satellite = () => ask('satellite');

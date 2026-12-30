@@ -1,48 +1,13 @@
 import { ACROSS, ROLL, TILT, bend } from './gravity';
-import { lettering, logo, outline, pause, picture, shape, ship } from './maps';
-import { random } from './sky';
+import { lettering, logo, outline, pause, picture, portrait, rabbit, shape } from './maps';
+import { blank, spread, TALL, WIDE } from './spread';
 import { glance, pose } from './station';
 
-const WIDE = 0.6;
-const TALL = 0.94;
+export { satellite } from './satellite';
+
+const CELLS = 2100;
+const LINE = 1.12;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-
-function blank(space, count, glyph) {
-  const next = random(5);
-  const b = new Float32Array(count * 4);
-  const cb = new Uint8Array(count * 4);
-  for (let i = 0; i < count; i++) {
-    b[i * 4] = ((i + next()) / count) * space.width;
-    b[i * 4 + 1] = next() * space.height;
-    b[i * 4 + 3] = glyph;
-  }
-  return { b, cb };
-}
-
-function near(list) {
-  const split = (part, axis, deep) => {
-    if (part.length < 3 || deep > 11) return part;
-    part.sort((a, b) => a[axis] - b[axis]);
-    const half = part.length >> 1;
-    return [...split(part.slice(0, half), 1 - axis, deep + 1), ...split(part.slice(half), 1 - axis, deep + 1)];
-  };
-  return split(list, 1, 0);
-}
-
-function spread(out, list, count) {
-  const step = count / list.length;
-  near(list).forEach(([, , write], j) => {
-    const from = Math.ceil(j * step - 1e-6);
-    const to = Math.min(count, Math.max(from + 1, Math.ceil((j + 1) * step - 1e-6)));
-    if (from >= count) return;
-    write(from);
-    for (let i = from + 1; i < to; i++) {
-      out.b.copyWithin(i * 4, from * 4, from * 4 + 4);
-      out.cb.copyWithin(i * 4, from * 4, from * 4 + 4);
-      out.cb[i * 4 + 3] = 0;
-    }
-  });
-}
 
 function spans(map, scale, y, tall, least) {
   const rows = [-0.32, 0, 0.32].map((d) => clamp(((y + d * tall) / scale) | 0, 0, map.height - 1) * map.width);
@@ -70,23 +35,56 @@ function letters([from, to], wide) {
   return [...even(from, left, Math.round(left / wide)), ...even(first * wide, (last - first) * wide, last - first), ...even(last * wide, right, Math.round(right / wide))];
 }
 
+const fade = (a, b, v) => {
+  const t = clamp((v - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+function sparse(map, u, v, i) {
+  const at = (Math.min(map.height - 1, (v * map.height) | 0) * map.width + Math.min(map.width - 1, (u * map.width) | 0)) * 4;
+  const edge = (1 - 0.94 * fade(0.86, 1, v)) * (1 - 0.9 * fade(0.13, 0, u));
+  if (Math.hypot((u - 0.37) / 0.24, (v - 0.4) / 0.24) < 1) return true;
+  const luck = Math.sin(i * 12.9898 + 4.1) * 43758.5453;
+  return luck - Math.floor(luck) < edge * (v > 0.62 ? 1.1 : 0.4 + map.data[at + 1] / 95);
+}
+
+function bust(map, box, space) {
+  const middle = box.left + box.width / 2 - space.width / 2;
+  const side = Math.abs(middle) < space.width * 0.08 ? 0 : Math.sign(middle);
+  const spare = side ? space.width * 0.045 : 0;
+  const scale = Math.min((box.width + spare) / map.width, (space.height - box.top) / map.height);
+  const width = map.width * scale;
+  const height = map.height * scale;
+  const left = side > 0 ? box.left + box.width + spare - width : side < 0 ? 0 : box.left + (box.width - width) / 2;
+  return { left, top: space.height - height, width, height };
+}
+
 function solid(map, box, space, count, glyph, { sit = 0.5 } = {}) {
-  const scale = Math.min(box.width / map.width, box.height / map.height);
-  const wide = map.width * scale;
-  const tall = map.height * scale;
-  const place = { left: box.left + (box.width - wide) / 2, top: box.top + (box.height - tall) * sit, width: wide, height: tall };
+  let scale = Math.min(box.width / map.width, box.height / map.height);
+  let wide = map.width * scale;
+  let tall = map.height * scale;
+  let place = { left: box.left + (box.width - wide) / 2, top: box.top + (box.height - tall) * sit, width: wide, height: tall };
+  if (map.real === 1 && space.width > space.height) {
+    place = bust(map, box, space);
+    [wide, tall] = [place.width, place.height];
+    scale = wide / map.width;
+  }
   const needed = (size) => (wide * tall * map.cover) / (size * WIDE * size * TALL);
   let size = glyph;
   if (needed(size) > count) size *= Math.sqrt(needed(size) / count);
-  else size = Math.max(size * 0.74, size * Math.sqrt(needed(size) / count));
+  else size = Math.max(size * (map.real ? 0.5 : 0.74), size * Math.sqrt(needed(size) / count) * (map.real ? 0.7 : 1));
   const lay = () => {
-    const cw = size * WIDE;
-    const ch = size * TALL;
     const marks = [];
-    for (let y = ch / 2; y < tall; y += ch) {
-      for (const span of spans(map, scale, y, ch, cw * 0.4)) for (const [x, stretch] of letters(span, cw)) marks.push([x, y, Math.min(1.06, stretch) * size]);
+    let y = 0;
+    while (y < tall) {
+      const own = size * (map.real === 1 ? 1 + 0.75 * fade(0.6, 0.78, y / tall) : 1);
+      const cw = own * WIDE;
+      const ch = own * TALL;
+      y += ch / 2;
+      if (y < tall) for (const span of spans(map, scale, y, ch, cw * 0.4)) for (const [x, stretch] of letters(span, cw)) marks.push([x, y, Math.min(1.06, stretch) * own]);
+      y += ch / 2;
     }
-    return marks;
+    return map.real === 1 ? marks.filter(([x, y], i) => sparse(map, x / wide, y / tall, i)) : marks;
   };
   let marks = lay();
   while (marks.length > count) {
@@ -104,6 +102,52 @@ function solid(map, box, space, count, glyph, { sit = 0.5 } = {}) {
     out.cb.set([0, map.data[at + 1], 0, 255], i * 4);
   }]);
   spread(out, list, count);
+  return { ...out, map, box: place, size };
+}
+
+function neat(map, box, space, count, glyph, { sit = 0.5 } = {}) {
+  const scale = Math.min(box.width / map.width, box.height / map.height);
+  const wide = map.width * scale;
+  const tall = map.height * scale;
+  const place = { left: box.left + (box.width - wide) / 2, top: box.top + (box.height - tall) * sit, width: wide, height: tall };
+  let size = clamp(Math.sqrt((wide * tall * map.cover) / (CELLS * WIDE * LINE)), glyph * 0.86, glyph * 1.35);
+  const lay = () => {
+    const [across, down] = [Math.max(1, Math.round(wide / (size * WIDE))), Math.max(1, Math.round(tall / (size * LINE)))];
+    const marks = [];
+    const taken = new Uint8Array(across * down);
+    for (let j = 0; j < down; j++) {
+      for (let i = 0; i < across; i++) {
+        let [seen, tone] = [0, 0];
+        for (let n = 0; n < 24; n++) {
+          const at = (Math.min(map.height - 1, (((j + ((n >> 2) + 0.5) / 6) / down) * map.height) | 0) * map.width + Math.min(map.width - 1, (((i + ((n & 3) + 0.5) / 4) / across) * map.width) | 0)) * 4;
+          seen += map.data[at];
+          tone += map.data[at] * map.data[at + 1];
+        }
+        const part = seen / 24 / 255;
+        if (part <= 0.3) continue;
+        taken[j * across + i] = 1;
+        marks.push([((i + 0.5) / across) * wide, ((j + 0.5) / down) * tall, (tone / seen) * (0.5 + 0.5 * fade(0.3, 0.75, part)), i, j]);
+      }
+    }
+    for (const mark of marks) {
+      const [, , , i, j] = mark;
+      let round = 0;
+      for (let y = Math.max(0, j - 2); y <= Math.min(down - 1, j + 2); y++) for (let x = Math.max(0, i - 3); x <= Math.min(across - 1, i + 3); x++) round += taken[y * across + x];
+      mark[3] = 255 * fade(0.62, 1, round / 35);
+    }
+    return marks;
+  };
+  let marks = lay();
+  while (marks.length > count) {
+    size *= 1.05;
+    marks = lay();
+  }
+  if (!marks.length) return null;
+  const out = blank(space, count, size);
+  spread(out, marks.map(([x, y, tone, deep]) => [x, y, (i) => {
+    out.b.set([place.left + x, place.top + y, 0, size], i * 4);
+    out.cb.set([0, tone, deep, 255], i * 4);
+  }]), count);
   return { ...out, map, box: place, size };
 }
 
@@ -179,7 +223,8 @@ const maps = {
   shape: ({ value }) => shape(value),
   text: ({ value, box }) => lettering(value, box.width / box.height),
   path: ({ value }) => outline(value),
-  ship: () => ship(),
+  portrait: () => portrait(),
+  rabbit: () => rabbit(),
   picture: ({ value }) => picture(value)
 };
 
@@ -190,7 +235,7 @@ export async function make(scene, space, count, glyph) {
   const map = await maps[type](scene);
   if (!map) return null;
   await pause();
-  return solid(map, box, space, count, glyph, { sit: scene.sit });
+  return (map.crisp ? neat : solid)(map, box, space, count, glyph, { sit: scene.sit });
 }
 
 export const single = async (type, value) => ({ map: await maps[type]({ value }) });

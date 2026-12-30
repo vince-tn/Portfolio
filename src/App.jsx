@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import './App.css';
+import Ask from './components/Ask';
 import Header from './components/Header';
 import Steps from './components/Steps';
 import Loader from './components/Loader';
@@ -11,23 +13,28 @@ import Reel from './components/Reel';
 import Prime from './components/Prime';
 import Contact from './components/Contact';
 import { apply, defaults } from './data/controls';
-import { papers } from './data/colours';
+import { codes, papers } from './data/colours';
 import { code } from './lib/code';
+import useDock from './lib/useDock';
 import useScroll from './lib/useScroll';
 
 const pages = { work: Work, about: About, skills: Skills, contact: Contact };
 const labels = { top: 'Paul Alcantara', work: 'Work', about: 'About', skills: 'Skills', contact: 'Contact' };
 const logo = { type: 'logo', value: 'logo' };
-const shapes = { shape: (value) => (value === 'logo' ? logo : { type: 'shape', value }), write: (value) => ({ type: 'text', value }), draw: (value) => ({ type: 'path', value }), reset: () => logo };
+const own = { paul: 'portrait', rabbit: 'rabbit' };
+const shapes = { shape: (value) => (value === 'logo' ? logo : { type: own[value] || 'shape', value }), write: (value) => ({ type: 'text', value }), draw: (value) => ({ type: 'path', value }), reset: () => logo };
 
 export default function App() {
   const [settings, setSettings] = useState(defaults);
   const [shape, setShape] = useState(logo);
   const [ready, setReady] = useState(false);
+  const [named, setNamed] = useState(false);
   const [room, setRoom] = useState(false);
   const [warm, setWarm] = useState(1);
   const backdrop = useRef(null);
   const deck = useRef(null);
+  const { host, home, dock, docked } = useDock();
+  const greet = useCallback(() => setNamed(true), []);
 
   const sections = useMemo(() => settings.order.filter((id) => !settings.hidden.includes(id)), [settings.order, settings.hidden]);
   const ids = useMemo(() => ['top', ...sections], [sections]);
@@ -62,8 +69,9 @@ export default function App() {
 
   useLayoutEffect(() => {
     const root = document.documentElement;
-    const [back, ink, soft, field, accent] = papers[paper];
-    Object.entries({ paper: back, ink, soft, field, accent }).forEach(([key, value]) => root.style.setProperty(`--${key}`, value));
+    const glow = codes[settings.colour][3];
+    const [back, ink, soft, field, accent = glow] = papers[paper];
+    Object.entries({ paper: back, ink, soft, field, accent, glow }).forEach(([key, value]) => root.style.setProperty(`--${key}`, value));
     document.querySelector('meta[name="theme-color"]').content = back;
     root.dataset.paper = paper === 'space' ? 'dark' : 'light';
     code().dress({ paper, colour: settings.colour });
@@ -103,10 +111,11 @@ export default function App() {
       <div className="backdrop" ref={backdrop} aria-hidden="true" />
       {!ready && <Loader onDone={() => setReady(true)} />}
       <div className={`page${ready ? ' is-ready' : ''}`} inert={!ready}>
-        <Header sections={sections.map((id) => [id, labels[id]])} current={current} go={travel} lit={inside} ask={{ open: ready, settings, shape, act }} />
+        <Header sections={sections.map((id) => [id, labels[id]])} current={current} go={travel} lit={inside} dock={dock} docked={docked} />
+        {createPortal(<Ask open={named} docked={docked} settings={settings} shape={shape} act={act} />, host)}
         <main className="deck" ref={deck}>
           {ids.map((id, at) => {
-            if (id === 'top') return <Hero key={id} id={id} ready={ready} shape={shape} />;
+            if (id === 'top') return <Hero key={id} id={id} ready={ready} shape={shape} home={home} onNamed={greet} />;
             if (id === 'about') {
               return (
                 <Reel key={id}>

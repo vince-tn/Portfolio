@@ -8,9 +8,15 @@
 
 .skills.is-diving::after {
   display: block;
-  height: 70vh;
-  height: 70svh;
+  height: 40vh;
+  height: 40svh;
   content: '';
+}
+
+@media (pointer: coarse) {
+  .skills.is-diving::after {
+    height: 0;
+  }
 }
 
 [data-still] .skills::after {
@@ -25,16 +31,6 @@
   min-height: 100vh;
   min-height: 100svh;
   padding: var(--top) var(--edge) var(--foot);
-}
-
-.skills h2 {
-  grid-area: 1 / 1;
-  align-self: start;
-  margin-top: clamp(0.5rem, 3svh, 2.4rem);
-}
-
-[data-sides='swapped'] .skills h2 {
-  justify-self: end;
 }
 
 .skills-stage {
@@ -100,10 +96,6 @@
     padding-bottom: 0;
   }
 
-  .skills h2 {
-    margin: 0 0 0.9rem;
-  }
-
   .skills-stage {
     order: 1;
     flex: 1 0 auto;
@@ -120,6 +112,10 @@
   .skills dt {
     margin-bottom: 0.3em;
     font-size: 0.8em;
+  }
+
+  .skills dl div {
+    will-change: opacity;
   }
 
   .skills .stack {

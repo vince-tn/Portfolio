@@ -16,21 +16,22 @@
 @property --paper {
   syntax: '<color>';
   inherits: true;
-  initial-value: #020504;
+  initial-value: #020406;
 }
 
 @property --ink {
   syntax: '<color>';
   inherits: true;
-  initial-value: #f3fff8;
+  initial-value: #f4f9ff;
 }
 
 :root {
-  --paper: #020504;
-  --ink: #f3fff8;
-  --soft: #9dbbab;
-  --field: #0c1813;
-  --accent: #46f594;
+  --paper: #020406;
+  --ink: #f4f9ff;
+  --soft: #a0b1c4;
+  --field: #0c131c;
+  --accent: #62b6ff;
+  --glow: #62b6ff;
   --mono: 'Martian Mono', 'Cascadia Mono', Consolas, monospace;
   --air: 1;
   --edge: calc(clamp(20px, 4vw, 72px) * var(--air));
@@ -133,9 +134,42 @@ body {
   outline: none;
 }
 
+.stops {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.stops i {
+  position: absolute;
+  left: 0;
+  width: 1px;
+}
+
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .has-stops {
+    scroll-snap-type: y mandatory;
+  }
+
+  .stops i {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+}
+
 .deck > * + * {
-  margin-top: 40vh;
-  margin-top: 40svh;
+  margin-top: 14vh;
+  margin-top: 14svh;
+}
+
+@media (pointer: coarse) {
+  .deck > * + * {
+    margin-top: 10vh;
+    margin-top: 10svh;
+  }
 }
 
 :root:not([data-still]) .deck > .is-diving + * {
@@ -248,7 +282,7 @@ button {
   position: fixed;
   z-index: 3;
   left: var(--edge);
-  bottom: 14px;
+  bottom: min(14px, 1.5svh);
   padding: 0.5em 1em;
   background: var(--ink);
   color: var(--paper);

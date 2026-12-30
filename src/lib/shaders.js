@@ -126,7 +126,14 @@ vec4 craft(vec4 box, vec2 at, vec3 light, float ink) {
 }
 `;
 
-export const FLY = `${SHARED}
+const deep = (kinds) => `${kinds.includes('hole') ? HOLE : ''}${kinds.includes('craft') ? CRAFT : ''}
+vec4 deep(float kind, vec4 box, vec3 light, vec4 p, float own, vec2 seen) {
+  if (own < .5 || abs(seen.y - area.y * .5) > area.y * .5 + 20. || abs(seen.x - area.x * .5) > area.x * .5 + 20.) return vec4(0.);
+  return ${kinds === 'hole' ? 'hole(box, p.xy, own)' : kinds === 'craft' ? 'craft(box, p.xy, light, own)' : 'kind < 2.5 ? hole(box, p.xy, own) : craft(box, p.xy, light, own)'};
+}
+`;
+
+export const fly = (kinds) => `${SHARED}
 layout(location = 0) in vec4 a;
 layout(location = 1) in vec4 ca;
 layout(location = 2) in vec4 b;
@@ -137,27 +144,66 @@ uniform vec4 boxA, boxB, lens;
 uniform vec3 lightA, lightB, warp;
 uniform vec4 dive;
 uniform vec3 hall;
-uniform vec2 aim;
-uniform float way, ratio, time, turn, kindA, kindB, rain, busy, open, shown, stars, cells;
+uniform vec2 aim, suck, shed, crisp;
+uniform float way, ratio, time, turn, kindA, kindB, rain, busy, shown, stars, cells;
 uniform sampler2D mapA, mapB;
 flat out vec3 tint;
 flat out float ink;
 flat out float glyph;
-flat out vec2 slant;
+flat out vec3 slant;
+flat out vec4 fine;
+flat out vec3 grade;
+flat out float neat;
 float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 float soft(float k) { return k * k * (3. - 2. * k); }
-float head = 0.;
-${HOLE}${CRAFT}
-vec4 dress(float kind, sampler2D map, vec4 box, vec3 light, vec4 p, vec4 c, vec2 seen) {
-  if (kind > 1.5) return c.a < .5 || abs(seen.y - area.y * .5) > area.y * .5 + 20. || abs(seen.x - area.x * .5) > area.x * .5 + 20. ? vec4(0.) : kind < 2.5 ? hole(box, p.xy, c.a) : craft(box, p.xy, light, c.a);
-  float tone = lit(facing(texture(map, (p.xy - box.xy) / box.zw)), c.g, light);
-  float column = floor(p.x / (p.w * .6));
-  float fall = pow(fract(p.y / area.y * 1.7 - time * (.07 + .13 * hash(column)) + hash(column + 7.)), 11.) * rain;
+float head = 0., extra = 0.;
+${kinds ? deep(kinds) : ''}
+vec4 dress(float real, float even, sampler2D map, vec4 box, vec3 light, vec4 p, vec4 c) {
+  float tone = mix(lit(facing(texture(map, (p.xy - box.xy) / box.zw)), c.g, light), c.g, max(real * .82, even));
+  float column = floor((p.x - box.x) / (p.w * .6));
+  float fall = pow(fract(p.y / area.y * 1.7 - time * (.07 + .13 * hash(column)) + hash(column + 7.)), 11.) * rain * (1. - real * .6);
   head = max(head, fall);
-  return vec4(ramp(clamp(tone + fall * .5 + (s.z - .5) * .1, 0., 1.)), c.a);
+  extra = tone - c.g + fall * .5;
+  float odd = even > .5 ? tone * (s.z * .55 - .34) + .5 * step(.965, hash(floor(time * .4 + s.w * 9.) + s.x * 331.)) : (s.z - .5) * .1 * (1. - real * .5);
+  return vec4(ramp(clamp(tone + fall * .5 + odd, 0., 1.)), c.a);
 }
-vec2 plunge(vec2 q, vec2 middle) {
-  return dive.z > 1.0001 ? dive.xy + (q - middle - aim) * dive.z : q;
+vec2 lay = vec2(1., 0.);
+float thin = 1., faint = 1.;
+vec2 plunge(vec2 q, vec2 middle, float unit) {
+  if (dive.z < 1.0001) return q;
+  vec2 v = q - middle - aim;
+  float r = max(length(v) / unit, .01);
+  vec2 way_ = v / (r * unit);
+  float torn = smoothstep(0., .3, suck.x * 1.35 - .1 - s.y);
+  float f = fract(s.w * 7.31 + suck.y);
+  float near = mix(r, mix(r, min(r, 1.7), f * f), torn);
+  float turn_ = suck.x * (.3 + 3.4 / (near + 1.1)) + torn * f * 1.5;
+  way_ = mat2(cos(turn_), -sin(turn_), sin(turn_), cos(turn_)) * way_;
+  float out_ = near * unit * dive.z;
+  float wide = min(area.x, area.y) * .5;
+  out_ /= 1. + suck.x * .32 * out_ / wide;
+  faint = mix(1., smoothstep(0., .12, f) * smoothstep(1., .8, f), torn);
+  thin = 1. + suck.x * (.5 + 1.1 * torn);
+  float tip = atan(way_.x, -way_.y);
+  lay = vec2(tip, smoothstep(.1, .6, suck.x));
+  return dive.xy + way_ * out_;
+}
+float flown = 0.;
+vec2 peel(vec2 q, vec4 p, vec4 box, float much, inout float alpha, inout float grow) {
+  vec2 u = (p.xy - box.xy) / box.zw;
+  float side = box.x + box.z * .5 > area.x * .56 ? -1. : 1.;
+  float out_ = side > 0. ? u.x : 1. - u.x;
+  float ragged = (hash(s.x * 13.7 + s.z) - .5) * .3;
+  float chance = .03 + .8 * smoothstep(.56, 1., out_ + ragged) + .7 * smoothstep(.72, 1.02, u.y + ragged * .6) + .35 * smoothstep(.16, 0., u.y + ragged * .4);
+  chance *= smoothstep(.27, .42, length((u - vec2(.4, .42)) * vec2(1., .92)));
+  if (hash(s.z * 57.3 + s.x * 5.1) > chance * much) return q;
+  float f = fract(time * (.06 + .07 * s.x) + s.w * 3.7 + s.z);
+  float g = smoothstep(.28, 1., f) * much;
+  float wave = time * .8 + p.y * .012 + s.z * 5.;
+  alpha *= (1. - g * g) * smoothstep(0., .07, f);
+  grow *= mix(1., .7 + 1.5 * s.z * s.z, g);
+  flown = max(flown, g);
+  return q + (vec2(side * (.18 + .85 * s.x) * g * (.35 + .65 * g), -(.06 + .42 * s.z) * g) + vec2(sin(wave), cos(wave * 1.3)) * .035 * g) * box.z;
 }
 void main() {
   float late = mix(clamp(1. - a.y / area.y, 0., 1.), s.x, .22);
@@ -168,20 +214,44 @@ void main() {
   vec2 ma = boxA.xy + boxA.zw * .5 + moveA, mb = boxB.xy + boxB.zw * .5 + moveB;
   vec2 qa = pa.xy + moveA + tilt * pa.z;
   vec2 qb = pb.xy + moveB + tilt * pb.z;
-  if (abs(kindA - 2.) < .5) qa = plunge(qa, ma);
-  if (abs(kindB - 2.) < .5) qb = plunge(qb, mb);
-  if (kindA > .5 && k < 1.) from = dress(kindA, mapA, boxA, lightA, pa, ca, qa);
-  if (kindB > .5 && k > 0.) to = dress(kindB, mapB, boxB, lightB, pb, cb, qb);
-  if (stars > .5) {
+  if (abs(kindA - 2.) < .5) qa = plunge(qa, ma, boxA.z / ${ACROSS}.);
+  if (abs(kindB - 2.) < .5) qb = plunge(qb, mb, boxB.z / ${ACROSS}.);
+  if (kindA == 1. && k < 1.) from = dress(shed.x, crisp.x, mapA, boxA, lightA, pa, ca);
+  if (kindB == 1. && k > 0.) to = dress(shed.y, crisp.y, mapB, boxB, lightB, pb, cb);
+${
+  kinds
+    ? `  if (kindA > 1.5 || kindB > 1.5) {
+    bool next = kindB > 1.5 && (kindA < 1.5 || k >= .5);
+    vec4 got = next && k <= 0. || !next && k >= 1. ? vec4(0.) : deep(next ? kindB : kindA, next ? boxB : boxA, next ? lightB : lightA, next ? pb : pa, next ? cb.a : ca.a, next ? qb : qa);
+    if (next || kindB > 1.5) to = got;
+    if (!next || kindA > 1.5) from = got;
+  }
+`
+    : ''
+}  if (stars > .5) {
     from.rgb = ramp(.35 + ca.g * .65);
     from.a *= .55 + .45 * sin(time * (.4 + s.x) + s.z * 40.);
   }
+  float grow = 1.;
+  if (shed.x > .9 && k < 1.) qa = peel(qa, pa, boxA, 1., from.a, grow);
+  if (shed.y > .9 && k > 0.) qb = peel(qb, pb, boxB, 1., to.a, grow);
   vec4 c = mix(from, to, e);
   vec2 p = mix(qa, qb, e);
-  float size = min(mix(pa.w, pb.w, e) * pow(dive.z, .7), max(pa.w, 110.));
-  c.a *= dive.w;
+  float size = min(mix(pa.w, pb.w, e) * pow(dive.z, .7), max(pa.w, 110.)) * (1. + (thin - 1.) * .42) * grow;
+  c.a *= dive.w * faint;
   float reach = min(area.x, area.y) * .001;
-  if (way < 1.5) {
+  if (way > 2.5) {
+    float high = 1. - clamp((pa.y - boxA.y) / boxA.w, 0., 1.);
+    float u = clamp(turn * 1.44 - high * .32 - s.x * .04, 0., 1.);
+    float tip = 1.9 * u * u;
+    vec2 v = (ma - lens.xy) * (1. - u) + mat2(cos(tip), sin(tip), -sin(tip), cos(tip)) * (qa - ma) * (1. - pow(u, 1.7));
+    float r = length(v) / lens.z;
+    float spin = u * u * mix(7. / (1. + .3 * r * r), 1.5 + 3.2 / (r + 1.2), smoothstep(.8, 1.3, area.x / area.y));
+    p = lens.xy + mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * v;
+    size *= max(.34, 1. - .8 * pow(u, 1.7));
+    c.rgb = mix(c.rgb, tones[3], .6 * u * smoothstep(9., 3., r));
+    c.a *= mix(1., smoothstep(.9, 2.7, r), smoothstep(0., .3, u));
+  } else if (way < 1.5) {
     p += vec2(sin(p.y * .0056 / reach + time * .5 + s.y * 2.4), cos(p.x * .0049 / reach - time * .4 + s.y * 2.4)) * moving * (74. + 18. * s.z) * reach;
     p += (vec2(s.z, s.x) - .5) * moving * 18. * reach;
   } else {
@@ -204,19 +274,18 @@ void main() {
       vec2 away = p - lens.xy;
       float far = max(length(away), 1.);
       float bent = .5 * (far + sqrt(far * far + 4. * lens.z * lens.z));
-      p = mix(p, lens.xy + away / far * bent, lens.w);
+      float curl = suck.x * 2.6 / (1. + far / (lens.z + 1.));
+      p = mix(p, lens.xy + mat2(cos(curl), -sin(curl), sin(curl), cos(curl)) * (away / far) * bent, lens.w);
     }
   }
   float gate = 0.;
-  if (open < .999 || hall.x > .001) {
-    float amount = open < .999 ? 1. - open : hall.x;
-    gate = open < .999 ? 1. - soft(clamp(open * ${HASTE} - s.x * ${LAG}, 0., 1.)) : soft(clamp(amount * ${HASTE} - s.x * ${LAG}, 0., 1.));
+  if (hall.x > .001) {
+    gate = soft(clamp(hall.x * ${HASTE} - s.x * ${LAG}, 0., 1.));
     float side = s.y < .5 ? -1. : 1.;
     float high = fract(s.y * 2.) * 2. - 1.;
     float z = fract(s.w - time * .2 - hall.y);
     float d = .045 + z * z * 1.5;
-    vec2 wall = vec2(side * max(area.x, 560.) * .05, high * area.y * .13);
-    if (open > .999) wall = vec2(side * reach * 50., high * reach * 210.);
+    vec2 wall = vec2(side * reach * 50., high * reach * 210.);
     vec2 q = dive.xy + mat2(cos(hall.z), sin(hall.z), -sin(hall.z), cos(hall.z)) * wall / d;
     p = mix(p, q, gate);
     size = mix(size, clamp(3.4 / pow(d, .72), 3., 44.), gate);
@@ -227,13 +296,32 @@ void main() {
   float rate = mix(.25 + s.x * .8, 7., max(clamp(moving, 0., 1.), busy)) + head * 9.;
   float roll = hash(floor(time * rate + s.w * 61.) + s.z * 511.);
   glyph = stars > .5 ? (ca.r > .5 ? 15. : floor(s.z * 2.)) : roll < .74 ? floor(roll * 2.7027) : 2. + floor((roll - .74) * 49.9);
+  if (shed.x + shed.y > .5 && roll > .74 && roll < .97) glyph = floor(fract(roll * 37.) * 2.);
   if (busy > .01) p.x += (hash(floor(time * 18.) + floor(p.y / 14.)) - .5) * 22. * busy * step(.8, hash(floor(time * 9.) + floor(p.y / 14.) * 3.));
   ink = c.a * shown;
   tint = c.rgb;
+  if (cells > .5 && max(shed.x, shed.y) > .9) ink *= flown > .02 ? 0. : smoothstep(.12, .34, shed.y > .5 ? cb.g : ca.g);
   if (cells > .5 && !(k < .01 && kindA > .5) && !(k > .99 && kindB > .5)) ink = 0.;
   gl_Position = vec4(p / area * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
   float skew = mix(kindA > 1.5 && kindA < 2.5 ? ${ROLL} : 0., kindB > 1.5 && kindB < 2.5 ? ${ROLL} : 0., e);
-  slant = vec2(cos(skew), sin(skew));
+  if (lay.y > 0.) {
+    float turned = lay.x + skew;
+    turned = atan(sin(turned), cos(turned));
+    if (abs(turned) > 1.5708) turned -= sign(turned) * 3.14159;
+    skew -= turned * lay.y * (1. - gate);
+  }
+  slant = vec3(cos(skew), sin(skew), mix(thin, 1., gate));
+  grade = vec3(0.);
+  if (shed.x + shed.y > .5 && gate < .5) {
+    bool next_ = shed.y > .5;
+    vec4 home = next_ ? boxB : boxA;
+    fine = vec4(((next_ ? pb.xy : pa.xy) - home.xy) / home.zw, vec2(size) / home.zw);
+    grade = vec3(next_ ? (shed.x > .5 ? 1. : e) : e - 1., next_ ? cb.g : ca.g, extra);
+  }
+  neat = gate < .5 && (crisp.y > .5 && k > .97 || crisp.x > .5 && k < .03) ? 1. : 0.;
+  if (cells > .5) ink *= mix(crisp.x > .5 ? ca.b : 1., crisp.y > .5 ? cb.b : 1., e);
+  if (cells > .5) size *= neat > .5 ? 1.16 : 1.45;
+  else if (neat > .5 && hash(floor(time * .3 + s.x * 7.) + s.w * 517.) > .988) glyph = 16.;
   gl_PointSize = ink < .01 ? 0. : max(1., size * ratio);
   if (ink < .01) gl_Position = vec4(2., 2., 0., 1.);
 }`;
@@ -243,24 +331,38 @@ precision mediump float;
 flat in vec3 tint;
 flat in float ink;
 flat in float glyph;
-flat in vec2 slant;
-uniform sampler2D atlas;
+flat in vec3 slant;
+flat in vec4 fine;
+flat in vec3 grade;
+flat in float neat;
+uniform sampler2D atlas, mapA, mapB;
+uniform highp vec3 tones[4];
 uniform highp float cells;
 uniform vec3 paper;
 out vec4 color;
 void main() {
   vec2 spot = gl_PointCoord - .5;
   spot = vec2(spot.x * slant.x - spot.y * slant.y, spot.x * slant.y + spot.y * slant.x);
+  spot.x *= slant.z;
   vec2 q = abs(spot);
   if (cells > .5) {
-    if (q.x > .31 || q.y > .48) discard;
-    color = vec4(paper, 1.) * ink;
+    if (neat > .5 && q.x > .31) discard;
+    color = vec4(paper, 1.) * ink * (neat > .5 ? 1. : smoothstep(.37, .16, q.x) * smoothstep(.5, .24, q.y));
     return;
   }
   vec2 at = (vec2(mod(glyph, 4.), floor(glyph / 4.)) + clamp(spot + .5, 0., 1.)) / 4.;
-  float alpha = texture(atlas, at).a * ink;
+  float alpha = glyph > 15.5 ? step(q.x, .27) * step(q.y, .39) : texture(atlas, at).a;
+  alpha *= ink;
   if (alpha < .01) discard;
-  color = vec4(tint, 1.) * alpha;
+  vec3 c = tint;
+  if (grade.x != 0.) {
+    vec2 from = fine.xy + spot * fine.zw;
+    float t = clamp(mix(grade.y, grade.x > 0. ? texture(mapB, from).g : texture(mapA, from).g, .76) + grade.z, 0., 1.);
+    vec3 own = mix(tones[0], tones[1], smoothstep(0., .36, t));
+    own = mix(own, tones[2], smoothstep(.3, .7, t));
+    c = mix(c, mix(own, tones[3], smoothstep(.66, .98, t)), abs(grade.x));
+  }
+  color = vec4(c, 1.) * alpha;
 }`;
 
 export const PLACE = `#version 300 es
@@ -276,7 +378,9 @@ void main() {
 
 export const GLOW = `${SHARED}
 in vec2 at;
-uniform float power, slit;
+uniform vec4 box, veil;
+uniform float power, slit, hide;
+uniform sampler2D map;
 out vec4 color;
 void main() {
   vec2 p = at * 2. - 1.;
@@ -289,7 +393,10 @@ void main() {
   float g = halo * .42 + streak;
   vec3 c = mix(tones[2], vec3(1.), clamp(ball + halo * .5, 0., 1.)) * g + vec3(ball);
   c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 200. * step(.002, g);
-  color = vec4(max(c, 0.) * power, ball * power);
+  vec2 u = (box.xy + at * box.zw - veil.xy) / veil.zw;
+  float seen = power;
+  if (hide > 0. && min(u.x, u.y) > 0. && max(u.x, u.y) < 1.) seen *= 1. - hide * smoothstep(.45, .95, texture(map, u).b);
+  color = vec4(max(c, 0.), ball) * seen;
 }`;
 
 export const TIDE = `${SHARED}

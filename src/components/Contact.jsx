@@ -37,11 +37,11 @@ function Contact({ id }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const form = e.currentTarget;
+    const sheet = e.currentTarget;
     setStatus('sending');
     try {
-      await sendMessage(Object.fromEntries(new FormData(form)));
-      code().send(id, form.getBoundingClientRect());
+      await sendMessage(Object.fromEntries(new FormData(sheet)));
+      code().send(id, sheet.getBoundingClientRect());
       setLetter(blank);
       setStatus('sent');
     } catch (err) {
@@ -54,7 +54,7 @@ function Contact({ id }) {
     <Screen id={id} label="Contact" className="contact">
       <div className="contact-stage" ref={stage} />
       <div className="contact-text">
-        <h2>Contact</h2>
+        <h2>Contact Me</h2>
         <form className="letter" onSubmit={handleSubmit}>
           <p>
             Hi Paul, I&apos;m <Blank label="Your name" hint="your name" name="name" type="text" autoComplete="name" maxLength="100" value={letter.name} onChange={write} />.

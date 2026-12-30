@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Paul Alcantara, full stack developer</title>
     <meta name="description" content="Paul Alcantara is a full stack developer from the Philippines. See the web apps, client sites and hardware projects, and get in touch." />
-    <meta name="theme-color" content="#020504" />
+    <meta name="theme-color" content="#020406" />
     <link rel="canonical" href="https://www.paulalcantara.site/" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
@@ -19,12 +19,15 @@
     <link rel="preload" href="/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       html {
-        background: #020504;
+        background: #020406;
       }
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="loader" role="status"><div><p>Loading...<b class="cursor"></b></p><p aria-hidden="true">[<span class="left">....................</span>]   0%</p></div></div>
+    </div>
+    <noscript>Paul Alcantara is a full stack developer. This page needs JavaScript. Email paulvincentj.alcantara@gmail.com instead.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

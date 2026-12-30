@@ -2,6 +2,7 @@ import { blade, moon } from './logo';
 
 const cache = new Map();
 const MOST = 16;
+const flat = { depth: 0, crisp: 1 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export const keep = (key, make) => {
@@ -67,7 +68,14 @@ function bevel(solid, width, height, strength) {
   };
 }
 
-function trace(pen, { light = 0.44, strength = 0.9, extra } = {}) {
+function veil(data, width, height) {
+  const solid = new Float32Array(width * height);
+  for (let i = 0; i < solid.length; i++) solid[i] = data[i * 4];
+  const soft = blur(solid, width, height, Math.max(3, Math.round(Math.min(width, height) / 42)));
+  for (let i = 0; i < solid.length; i++) data[i * 4 + 2] = soft[i];
+}
+
+function trace(pen, { light = 0.44, strength = 0.9, round = 0, extra } = {}) {
   const { width: wide, height: tall } = pen.canvas;
   const from = pen.getImageData(0, 0, wide, tall).data;
   let left = wide;
@@ -91,7 +99,7 @@ function trace(pen, { light = 0.44, strength = 0.9, extra } = {}) {
   const height = Math.min(tall, bottom + 3) - top;
   const solid = new Float32Array(width * height);
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) solid[y * width + x] = from[((y + top) * wide + x + left) * 4 + 3] / 255;
-  const lean = strength ? bevel(solid, width, height, strength) : () => [0, 0];
+  const lean = round ? (x, y) => [(x / width - 0.42) * round, (y / height - 0.42) * round] : strength ? bevel(solid, width, height, strength) : () => [0, 0];
   const data = new Uint8Array(width * height * 4);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -103,6 +111,7 @@ function trace(pen, { light = 0.44, strength = 0.9, extra } = {}) {
       data[i * 4 + 3] = 127.5 + ny * 127;
     }
   }
+  if (extra?.crisp) veil(data, width, height);
   return finish(width, height, data, extra);
 }
 
@@ -132,34 +141,21 @@ export const logo = () =>
     const shine = part(moon.slice(2));
     const stick = part(blade);
     await pause();
-    const solid = new Float32Array(width * height);
-    for (let i = 0; i < solid.length; i++) solid[i] = stick[i * 4 + 3] / 255;
-    const lean = bevel(solid, width, height, 0.75);
-    await pause();
     const data = new Uint8Array(width * height * 4);
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const i = (y * width + x) * 4;
-        const onStick = stick[i + 3] > 20;
-        let nx;
-        let ny;
-        if (onStick) [nx, ny] = lean(x, y);
-        else {
-          nx = x / scale - left;
-          ny = y / scale - top;
-          const far = Math.hypot(nx, ny);
-          if (far > 0.995) {
-            nx *= 0.995 / far;
-            ny *= 0.995 / far;
-          }
-        }
+        const across = x / scale - left;
+        const down = y / scale - top;
+        const lean = (across * 0.55 + down * 0.83 + 1) / 2;
         data[i] = Math.max(disc[i + 3], shine[i + 3], stick[i + 3]);
-        data[i + 1] = shine[i + 3] > 60 ? 235 : onStick ? 128 : 118;
-        data[i + 2] = 127.5 + nx * 127;
-        data[i + 3] = 127.5 + ny * 127;
+        data[i + 1] = 255 * (shine[i + 3] > 60 ? 0.92 : stick[i + 3] > 20 ? clamp(0.86 - 0.34 * lean, 0.4, 0.86) : clamp(1.04 - 0.8 * lean, 0.3, 0.98));
+        data[i + 2] = data[i + 3] = 127;
       }
     }
-    return finish(width, height, data, { depth: 0.16, disc: [left / 2.16, top / 2.79, 1 / 2.16] });
+    await pause();
+    veil(data, width, height);
+    return finish(width, height, data, { depth: 0, crisp: 1, disc: [left / 2.16, top / 2.79, 1 / 2.16] });
   });
 
 export const picture = (src, options) =>
@@ -174,7 +170,10 @@ export const picture = (src, options) =>
     return trace(pen, options);
   });
 
-export const shape = (name) => picture(`/shapes/${name.replace(/[^a-z0-9]+/g, '-')}.webp`, { light: (v) => 0.16 + v * 0.62, strength: 0.8 });
+export const shape = (name) => picture(`/shapes/${name.replace(/[^a-z0-9]+/g, '-')}.webp`, { light: (v) => 0.2 + v * 0.72, strength: 0, extra: flat });
+
+export const portrait = () => picture('/art/paul.webp', { light: (v) => v, round: 0.7, extra: { depth: 0.3, real: 1, disc: [0.36, 0.33, 0.4] } });
+export const rabbit = () => picture('/art/rabbit.webp', { light: (v) => v, round: 0.8, extra: { depth: 0.2, real: 0.7, drop: true, disc: [0.52, 0.5, 0.66] } });
 
 function wrap(pen, words, ratio) {
   let best = null;
@@ -214,7 +213,7 @@ export const lettering = (text, ratio) =>
     pen.font = style(100 * scale);
     pen.textBaseline = 'alphabetic';
     out.forEach((line, i) => pen.fillText(line, 12, 12 + (i * 100 + 80) * scale));
-    return trace(pen, { light: 0.5 });
+    return trace(pen, { light: 0.62, strength: 0, extra: flat });
   });
 
 export const outline = (path) =>
@@ -222,79 +221,5 @@ export const outline = (path) =>
     const pen = sheet(380, 380);
     pen.scale(3.8, 3.8);
     pen.fill(new Path2D(path), 'evenodd');
-    return trace(pen);
-  });
-
-function body(width, height, extra) {
-  const data = new Uint8Array(width * height * 4);
-  const tall = new Float32Array(width * height).fill(-1);
-  for (let i = 0; i < width * height; i++) data[i * 4 + 2] = data[i * 4 + 3] = 127;
-  const put = (x, y, z, light, nx, ny, edge = 1) => {
-    const i = y * width + x;
-    if (x < 0 || y < 0 || x >= width || y >= height || z < tall[i]) return;
-    tall[i] = z;
-    data[i * 4] = Math.max(data[i * 4], edge * 255);
-    data[i * 4 + 1] = clamp(light, 0, 1) * 255;
-    data[i * 4 + 2] = 127.5 + nx * 127;
-    data[i * 4 + 3] = 127.5 + ny * 127;
-  };
-  return {
-    turn({ along, middle, from, to, radius, light = 0.46, upright = true, near = 0 }) {
-      for (let a = Math.round(from * along); a < Math.round(to * along); a++) {
-        const t = (a / along - from) / (to - from);
-        const r = radius(t);
-        const slope = (radius(Math.min(1, t + 0.01)) - radius(Math.max(0, t - 0.01))) / (0.02 * (to - from) * along);
-        const lie = 1 / Math.hypot(1, slope);
-        const tone = typeof light === 'function' ? light(t) : light;
-        for (let c = Math.ceil(middle - r); c <= middle + r; c++) {
-          const side = clamp((c - middle) / Math.max(0.5, r), -1, 1);
-          const across = side * lie;
-          const down = -slope * lie * 0.9;
-          const z = near + Math.sqrt(1 - side * side) * r;
-          if (upright) put(c, a, z, tone, across, down);
-          else put(a, c, z, tone, down, across);
-        }
-      }
-    },
-    plate(points, light, nx = 0, ny = 0) {
-      const pen = sheet(width, height);
-      rings(pen, [points]);
-      const { data: from } = pen.getImageData(0, 0, width, height);
-      for (let i = 0; i < width * height; i++) if (from[i * 4 + 3] > 20) put(i % width, (i / width) | 0, 0, light, nx, ny, from[i * 4 + 3] / 255);
-    },
-    ball(cx, cy, r, tone) {
-      for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(height - 1, cy + r + 1); y++) {
-        for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(width - 1, cx + r + 1); x++) {
-          const far = Math.hypot(x - cx, y - cy);
-          if (far > r + 0.7) continue;
-          const nx = clamp((x - cx) / r, -0.99, 0.99);
-          const ny = clamp((y - cy) / r, -0.99, 0.99);
-          const lean = Math.max(1, Math.hypot(nx, ny) / 0.995);
-          put(x, y, 1, tone(nx / lean, ny / lean), nx / lean, ny / lean, clamp(r + 0.7 - far, 0, 1));
-        }
-      }
-    },
-    done: () => finish(width, height, data, extra)
-  };
-}
-
-export const ship = () =>
-  keep('ship', async () => {
-    const along = 1000;
-    const tall = 170;
-    const it = body(along, tall, { depth: 0 });
-    const mid = 85;
-    const part = (from, to, radius, light, middle = mid, near = 0) => it.turn({ along, middle, from, to, radius, light, upright: false, near });
-    const lines = (count, width, base, low) => (t) => ((t * count) % 1 < width ? low : base);
-    it.ball(84, mid, 78, (x, y) => (Math.abs(y + 0.06) < 0.07 && x < -0.45 ? 0.98 : Math.hypot(x + 0.3, y - 0.42) < 0.13 ? 0.02 : Math.abs(x - 0.52) < 0.04 ? 0.2 : 0.74));
-    part(0.155, 0.2, () => 30, 0.2);
-    part(0.2, 0.7, () => 11, lines(25, 0.3, 0.62, 0.1));
-    for (const x of [0.225, 0.29, 0.355, 0.5, 0.565, 0.63]) part(x, x + 0.052, () => 27, lines(1, 0.12, 0.72, 0.12), mid, 20);
-    it.plate([[436, 22], [474, 22], [464, 80], [446, 80]], 0.8, 0, -0.35);
-    it.plate([[451, 60], [459, 60], [459, 88], [451, 88]], 0.4);
-    part(0.7, 0.735, (t) => 14 + 38 * t, 0.24);
-    part(0.735, 0.88, () => 56, lines(3, 0.06, 0.74, 0.1));
-    part(0.88, 0.905, (t) => 56 - 14 * t, 0.2);
-    for (const y of [-34, 34, 0]) part(0.9, 1, (t) => 12 + 12 * Math.sqrt(t), 0.36, mid + y, y ? 0 : 4);
-    return it.done();
+    return trace(pen, { light: 0.62, strength: 0, extra: flat });
   });

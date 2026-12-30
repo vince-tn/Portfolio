@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import glide from './glide';
 import { landing } from './landing';
+import { mark, stops } from './stops';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const asked = () => decodeURIComponent(location.hash.slice(1));
@@ -9,8 +11,10 @@ export default function useScroll(ids, ready) {
   const latest = useRef({ ids });
   latest.current.ids = ids;
   const aim = useRef(null);
+  const ride = useRef(null);
 
   const move = useCallback((next, behavior) => {
+    ride.current?.stop();
     const top = next === latest.current.ids[0] ? 0 : landing(next);
     aim.current = behavior === 'smooth' && Math.abs(top - scrollY) > 2 ? { next, top } : null;
     scrollTo({ top, behavior: calm.matches ? 'instant' : behavior });
@@ -21,7 +25,7 @@ export default function useScroll(ids, ready) {
     (next, { record = false, focus = false } = {}) => {
       if (!latest.current.ids.includes(next)) return;
       history[record ? 'pushState' : 'replaceState'](null, '', next === latest.current.ids[0] ? location.pathname : `#${next}`);
-      move(next, 'smooth');
+      if (next !== 'contact' || !ride.current?.tour(landing(next))) move(next, 'smooth');
       if (focus) document.getElementById(next).focus({ preventScroll: true });
     },
     [move]
@@ -40,6 +44,7 @@ export default function useScroll(ids, ready) {
     const measure = () => {
       tops = latest.current.ids.map((name) => [name, landing(name)]);
       end = document.documentElement.scrollHeight;
+      mark(stops(latest.current.ids));
     };
     const look = () => {
       if (aim.current && Math.abs(aim.current.top - scrollY) > 2) return;
@@ -61,7 +66,10 @@ export default function useScroll(ids, ready) {
       const next = asked() || latest.current.ids[0];
       if (latest.current.ids.includes(next)) move(next, 'smooth');
     };
-    const watch = new ResizeObserver(measure);
+    const watch = new ResizeObserver(() => {
+      measure();
+      look();
+    });
     watch.observe(document.querySelector('.deck'));
     watch.observe(document.documentElement);
     measure();
@@ -78,6 +86,17 @@ export default function useScroll(ids, ready) {
       removeEventListener('popstate', onAddress);
     };
   }, [ready, ids, move]);
+
+  useEffect(() => {
+    if (!ready) return;
+    ride.current = glide(() => latest.current.ids);
+    document.documentElement.classList.add('has-stops');
+    return () => {
+      ride.current.end();
+      ride.current = null;
+      document.documentElement.classList.remove('has-stops');
+    };
+  }, [ready]);
 
   const current = ids.includes(id) ? id : ids[0];
   return useMemo(() => ({ id: current, index: ids.indexOf(current), go }), [current, ids, go]);

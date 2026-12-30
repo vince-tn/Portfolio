@@ -1,13 +1,19 @@
+import ink from './boot';
 import { parse, papers, ramp, tones } from '../data/colours';
 import { ACROSS, ROLL, START, TILT, bodies, circle, strand, swallow, tide } from './gravity';
 import { landing } from './landing';
-import { FLY, GLOW, HALL, LINES, PLACE, TIDE, TYPE } from './shaders';
+import { fly, GLOW, HALL, LINES, PLACE, TIDE, TYPE } from './shaders';
+import orbiter, { stance } from './orbiter';
 import { gather, single } from './shaper';
 import { random, sky } from './sky';
-import { GLYPHS, css, pick, stamp } from './stamp';
+import { GLYPHS, css, pick, stamping } from './stamp';
 import { pose } from './station';
 
 const SPAN = 1.5;
+const BOOT = 2.1;
+const PEEK = 5.4;
+const WEAK = 3000;
+const born = performance.now();
 const WAYS = ['flow', 'plain', 'orbit'];
 const KINDS = { hole: 2, station: 3 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,7 +56,8 @@ async function finish(gl, made) {
     [gl.FLOAT_VEC3]: (where, v) => gl.uniform3fv(where, v),
     [gl.FLOAT_VEC4]: (where, v) => gl.uniform4fv(where, v),
     [gl.FLOAT_MAT3]: (where, v) => gl.uniformMatrix3fv(where, false, v),
-    [gl.SAMPLER_2D]: (where, v) => gl.uniform1i(where, v)
+    [gl.SAMPLER_2D]: (where, v) => gl.uniform1i(where, v),
+    [gl.SAMPLER_2D_SHADOW]: (where, v) => gl.uniform1i(where, v)
   };
   const held = {};
   const same = (a, b) => a === b || (a?.length > 0 && a.length === b?.length && a.every((v, i) => v === b[i]));
@@ -81,13 +88,20 @@ function letters() {
   return canvas;
 }
 
-async function painter(canvas) {
+async function painter(canvas, more, heavy) {
   await Promise.all([document.fonts.load("700 48px 'Martian Mono'", GLYPHS), new Promise((done) => setTimeout(done))]);
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, failIfMajorPerformanceCaveat: true, powerPreference: 'high-performance' });
+  const plan = { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' };
+  const able = canvas.getContext('webgl2', { ...plan, failIfMajorPerformanceCaveat: true });
+  const gl = able || canvas.getContext('webgl2', plan);
   if (!gl) return null;
-  const made = [program(gl, FLY, TYPE), program(gl, PLACE, GLOW)];
-  const [type, glow] = [await finish(gl, made[0]), await finish(gl, made[1])];
-  if (!type || !glow) return null;
+  const known = gl.getExtension('WEBGL_debug_renderer_info');
+  const weak = !able || /swiftshader|llvmpipe|software|basic render/i.test(known ? gl.getParameter(known.UNMASKED_RENDERER_WEBGL) : '');
+  const made = [program(gl, fly(''), TYPE), program(gl, PLACE, GLOW)];
+  const [plain, glow] = [await finish(gl, made[0]), await finish(gl, made[1])];
+  if (!plain || !glow) return null;
+  const types = { '': plain };
+  const since = { '': -Infinity };
+  const jobs = {};
   const late = {};
   const prime = (kind, source) =>
     finish(gl, program(gl, PLACE, source)).then((ready) => {
@@ -113,10 +127,10 @@ async function painter(canvas) {
   };
   texture(0, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, letters()), true);
   const held = new Map();
-  const plain = texture(1, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)));
+  const empty = texture(1, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)));
   const bind = (unit, map) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
-    if (!map) return gl.bindTexture(gl.TEXTURE_2D, plain);
+    if (!map) return gl.bindTexture(gl.TEXTURE_2D, empty);
     if (!held.has(map)) {
       if (held.size > 11) {
         const [old, tex] = held.entries().next().value;
@@ -171,24 +185,56 @@ async function painter(canvas) {
       draw(values, a, b = a, first = null, second = first) {
         bind(1, first?.map);
         bind(2, second?.map);
-        type({ atlas: 0, mapA: 1, mapB: 2, kindA: kindOf(first), kindB: kindOf(second), ...rest, ...values });
+        const type = types[need(first, second)];
+        if (!type) return;
+        type({ atlas: 0, mapA: 1, mapB: 2, kindA: kindOf(first), kindB: kindOf(second), ...rest, shed: [first?.map?.real || 0, second?.map?.real || 0], crisp: [first?.map?.crisp || 0, second?.map?.crisp || 0], ...values });
         gl.bindVertexArray(layout(a, b));
         gl.drawArrays(gl.POINTS, 0, count);
       }
     };
   };
 
-  setTimeout(() => prime('tide', TIDE).then(() => prime('hall', HALL)), 900);
+  const probe = group(1, new Float32Array(4));
+  const dot = probe.slot();
+  const learn = (kinds) =>
+    (jobs[kinds] ||= finish(gl, program(gl, fly(kinds), TYPE)).then((ready) => {
+      if (!ready) return;
+      types[kinds] = ready;
+      const kind = kinds === 'craft' ? 'station' : 'hole';
+      probe.draw({ area: [1, 1], ratio: 1, time: 0, boxA: [-9, -9, 1, 1], tones: new Float32Array(12), paper: [0, 0, 0], dive: [0, 0, 1, 1], shown: 0 }, dot, dot, { kind });
+      since[kinds] = performance.now();
+      more();
+    }));
+  let ship = null;
+  const others = async () => {
+    await learn('hole');
+    ship = await orbiter(gl, (vertex, fragment) => finish(gl, program(gl, vertex, fragment)), weak || (await heavy()));
+    more();
+    await prime('tide', TIDE);
+    await prime('hall', HALL);
+    await learn('craft');
+  };
+  const later = others();
+  if (!gl.getExtension('KHR_parallel_shader_compile')) await later;
   return {
     gl,
+    weak,
     group,
+    ship: () => ship,
+    able(first, second) {
+      const kinds = need(first, second);
+      if (types[kinds]) return clamp((performance.now() - since[kinds]) / 450, 0, 1);
+      learn(kinds);
+      return 0;
+    },
     clear(paper) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(...paper, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
     },
-    glow(values) {
-      glow({ slit: 0, ...values });
+    glow(values, map) {
+      bind(1, map);
+      glow({ slit: 0, hide: 0, veil: [0, 0, 1, 1], map: 1, ...values });
       gl.bindVertexArray(bare);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
@@ -202,6 +248,7 @@ async function painter(canvas) {
 }
 
 const kindOf = (grid) => KINDS[grid?.kind] || (grid?.map ? 1 : 0);
+const need = (...grids) => `${grids.some((grid) => grid?.kind === 'hole') ? 'hole' : ''}${grids.some((grid) => grid?.kind === 'station') ? 'craft' : ''}`;
 const rest = {
   way: 0,
   boxA: [0, 0, 1, 1],
@@ -213,10 +260,12 @@ const rest = {
   warp: [0, 0, 0],
   hall: [0, 0, 0],
   aim: [0, 0],
+  suck: [0, 0],
+  shed: [0, 0],
+  crisp: [0, 0],
   turn: 0,
   rain: 0,
   busy: 0,
-  open: 1,
   stars: 0,
   cells: 0,
   shown: 1
@@ -245,7 +294,7 @@ function start() {
   const count = small ? 4200 : 8200;
   const glyph = small ? 8.5 : 10.5;
   const seed = seeds(count);
-  const look = { paper: 'space', colour: 'matrix' };
+  const look = { paper: 'space', colour: 'blue' };
   let stops = tones(look);
   let paper = parse(papers.space[0]);
   let goal = { stops, paper };
@@ -259,11 +308,9 @@ function start() {
   let known = false;
   let main;
   let stars;
-  let craft;
   let dust;
   let night;
-  let hull;
-  let vessel = null;
+  const shot = { at: -1, seen: '', tries: 0, cost: 0, way: [0.8, 0.35, 0.4] };
   let motes;
   let shreds;
   const torn = { b: null, cb: null, seeds: null };
@@ -279,7 +326,7 @@ function start() {
   let flight = null;
   let reel = null;
 
-  const t = { time: 0, open: 1, opening: false, at: -1, rain: 1, busy: 0, busyGoal: 0, sun: 0, cruise: 0, night: 1, hush: 0, flare: 0, spark: 0, sunk: -1, dive: -1 };
+  const t = { time: 0, open: 1, opening: false, at: -1, rain: 1, busy: 0, busyGoal: 0, sun: 0, cruise: 0, night: 1, hush: 0, flare: 0, spark: 0, path: -1, sunk: 0, dive: -1 };
   const lean = [0, 0];
   const leanGoal = [0, 0];
   let frame = 0;
@@ -290,7 +337,18 @@ function start() {
   let slow = 0;
   let level = 0;
   let half = false;
+  let calmly = 0;
+  let swift = 0;
+  let raised = 0;
+  let patient = 0;
+  let spent = 0;
+  let fallen = 0;
+  let heavy = 0;
+  const cuts = [];
+  const after = new MessageChannel();
+  const speck = new Uint8Array(4);
   let paused = false;
+  let held = false;
 
   const vector = (map) => {
     const angle = (map?.aim ?? -2.32) + lean[0] * 1.3 + Math.sin(t.time * 0.11) * 0.14;
@@ -322,6 +380,7 @@ function start() {
       const own = section(scene, y);
       const hold = scene.section().querySelector(':scope > .hold');
       let slip = 0;
+      const start = own.top;
       scene.pinned = null;
       if (hold) {
         const box = hold.getBoundingClientRect();
@@ -334,6 +393,12 @@ function start() {
       const top = boxes[0].top + y - slip;
       scene.top = clamp(top + boxes[0].height / 2 - tall / 2, own.top, Math.max(own.top, own.bottom - tall));
       scene.parts = boxes.map(({ left, right, width, height }) => ({ left, right, width, height, top: top - scene.top, bottom: top - scene.top + height }));
+      const low = spec.peek && paint && scene.pinned && space.width < tall && scene.top > start + tall * 0.1;
+      scene.low = low ? { start, tall } : null;
+      const side = spec.craft?.current?.getBoundingClientRect();
+      const wide = side ? Math.min(side.width, side.height) : 0;
+      scene.craft = wide > 80 ? { x: side.left + side.width / 2, y: side.top + side.height / 2 + y, size: Math.round(wide) } : null;
+      spec.peek?.(low ? PEEK * scene.parts[0].width / 12 : 0);
       scene.shape = scene.parts.map((box) => [box.left, box.top, box.width, box.height].map(Math.round)).join();
     }
     order.sort((a, b) => a.top - b.top);
@@ -341,7 +406,7 @@ function start() {
     order.forEach((scene, i) => {
       const before = order[i - 1];
       scene.leave = flight?.scene === scene ? flight.to : scene.top + tall * (scene.spec().hold ?? 0.08);
-      scene.arrive = Math.max(scene.top - tall * 0.06, (before?.leave ?? -tall) + tall * 0.3);
+      scene.arrive = Math.max((scene.low ? scene.low.start : scene.top) - tall * 0.06, (before?.leave ?? -tall) + tall * 0.3);
       if (before && scene.spec().enter === 'plain') before.leave = Math.max(before.leave, scene.arrive - tall * 1.1);
     });
   };
@@ -355,12 +420,13 @@ function start() {
     if (paint && known && scene && glass) {
       const own = glass.getBoundingClientRect();
       const page = glass.closest('.screen').getBoundingClientRect();
-      flight = { scene, from: scene.pinned[0] + tall * 0.03, to: landing('about'), core: [own.left + own.width / 2 - page.left, own.top + own.height / 2 - page.top] };
+      flight = { scene, from: scene.pinned[0] + tall * 0.03, to: landing('about'), pin: glass.closest('.reel').getBoundingClientRect().top + scrollY, core: [own.left + own.width / 2 - page.left, own.top + own.height / 2 - page.top] };
       scene.pinned[1] = flight.to + tall;
     }
     if (!flight) {
       t.dive = -1;
-      pilot?.show(1);
+      if (pilot) pilot.told = '';
+      pilot?.show(1, 1, 1);
     }
   };
 
@@ -378,9 +444,15 @@ function start() {
       scene.told = own;
       fall(own);
     }
-    if (!flight || !pilot || pilot.told === deep) return;
-    pilot.told = deep;
-    pilot.show(deep);
+    if (!flight || !pilot) return;
+    const edge = clamp(1 - (flight.to - flight.pin) / (flight.to - flight.from), 0, 0.9);
+    const start = clamp(edge + 0.02, 0.66, 0.92);
+    const close = clamp((deep - start) / (0.99 - start), 0, 1);
+    const held = clamp(1 - (flight.pin - scrollY) / (space.height * 0.05), 0, 1);
+    const told = `${deep} ${held}`;
+    if (pilot.told === told) return;
+    pilot.told = told;
+    pilot.show(deep, close, held);
   };
 
   const fit = () => {
@@ -393,19 +465,9 @@ function start() {
       canvas.height = Math.round(space.height * ratio);
       if (width !== space.width || height !== space.height) {
         night.load(sky(space, small ? 150 : 380));
-        placeShip();
       }
     }
     return width !== space.width || height !== space.height;
-  };
-
-  const placeShip = async () => {
-    const wide = small ? space.width * 0.72 : clamp(space.width * 0.36, 300, 760);
-    const made = await gather({ type: 'ship', box: { left: 0, top: 0, width: wide, height: wide * 0.15 } }, space, 1100, small ? 6.6 : 8.6).catch(() => null);
-    if (!paint || !made) return;
-    hull.load(made);
-    vessel = made;
-    stay(1);
   };
 
   const stay = (seconds, quick = 0) => {
@@ -421,7 +483,7 @@ function start() {
   const pair = () => {
     if (change) {
       const { scene, slot, grid, age } = change;
-      return { a: { ...scene, slot, grid }, b: scene, turn: age / SPAN };
+      return { a: { ...scene, slot, grid }, b: scene, turn: age / (change.span || SPAN) };
     }
     const at = clamp(t.at, 0, order.length - 1);
     const i = Math.min(Math.floor(at), Math.max(0, order.length - 2));
@@ -434,7 +496,11 @@ function start() {
   };
 
   const slid = ({ pinned }) => (pinned && scrollY > pinned[0] ? Math.min(scrollY, pinned[1]) - pinned[0] : 0);
-  const offset = (scene) => scene.top - scrollY + slid(scene);
+  const offset = (scene) => {
+    const own = scene.top - scrollY + slid(scene);
+    const box = scene.low && scene.grid?.kind === 'hole' && scene.grid.box;
+    return box ? Math.min(own, scene.low.tall + (0.35 * box.width) / ACROSS - box.top - box.height / 2) : own;
+  };
 
   const spot = (scene) => {
     const { box, map } = scene.grid;
@@ -470,7 +536,7 @@ function start() {
       return;
     }
     const [x, y, unit] = middle(hole);
-    const k = smooth(rim.leave, hole.top - space.height * 0.8, scrollY);
+    const k = smooth(0, 1, t.path);
     star.x += (x + START[0] * unit - star.x) * k;
     star.y += (y - START[1] * unit - star.y) * k;
     star.power = t.sunk > 0 ? 0 : t.sun;
@@ -479,17 +545,24 @@ function start() {
   const sink = (step) => {
     const hole = theHole();
     if (!hole) return;
-    const goal = clamp(1 - (hole.top - scrollY) / (space.height * 0.8), 0, 1);
-    if (t.sunk < 0 || t.open < 0.98) t.sunk = goal;
-    const gap = (goal - t.sunk) * (1 - Math.exp(-step * 7));
-    t.sunk = Math.abs(goal - t.sunk) < 0.002 ? goal : t.sunk + clamp(gap, -step * 0.8, step * 0.8);
+    const edge = hole.top - space.height * 0.8;
+    const from = star.handed ? order[order.indexOf(hole) - 1].leave : edge - 1;
+    const goal = scrollY < edge ? clamp((scrollY - from) / Math.max(1, edge - from), 0, 1) : 1 + clamp((scrollY - edge) / (hole.top - edge), 0, 1);
+    if (t.path < 0 || t.open < 0.98) t.path = goal;
+    const most = step * (goal > t.path ? (t.path < 1 ? 1.8 : 0.85) : 2);
+    const gap = (goal - t.path) * (1 - Math.exp(-step * 8));
+    t.path = Math.abs(goal - t.path) < 0.002 ? goal : t.path + clamp(gap, -most, most);
+    t.sunk = Math.max(0, t.path - 1);
   };
 
   const sail = (step) => {
     if (!flight) return;
     const goal = clamp((scrollY - flight.from) / (flight.to - flight.from), 0, 1);
     if (t.dive < 0 || t.open < 0.98) t.dive = goal;
-    t.dive = Math.abs(goal - t.dive) < 0.0004 ? goal : t.dive + (goal - t.dive) * (1 - Math.exp(-step * 8));
+    const away = Math.max(0, flight.from - scrollY, scrollY - flight.to) / space.height;
+    const most = step * 0.62 * (1 + away * 14);
+    const gap = (goal - t.dive) * (1 - Math.exp(-step * 9));
+    t.dive = Math.abs(goal - t.dive) < 0.0004 ? goal : t.dive + clamp(gap, -most, most);
   };
 
   const course = () => {
@@ -506,9 +579,10 @@ function start() {
       zoom: 1 / (1 - 0.97 * Math.pow(fall, 1.35)),
       core: [x + aim[0] + (flight.core[0] - x - aim[0]) * drift, y + aim[1] + (flight.core[1] - y - aim[1]) * drift],
       fade: 1 - smooth(0.41, 0.47, d),
-      hall: smooth(0.37, 0.52, d) * (1 - smooth(0.8, 0.94, d)),
+      hall: paint.weak && space.width * space.height > 6e5 ? 0 : smooth(0.37, 0.52, d) * (1 - smooth(0.8, 0.94, d)),
       run: d * 5,
-      roll: (1 - smooth(0.46, 0.82, d)) * 1.5708 - 1.5708
+      roll: (1 - smooth(0.46, 0.82, d)) * 1.5708 - 1.5708,
+      suck: [smooth(0.02, 0.92, fall), d * 4.2 + t.time * 0.3]
     };
   };
 
@@ -530,9 +604,51 @@ function start() {
     dust.draw(base, shreds.load(torn));
   };
 
-  const shine = (base) => {
+  const shine = (base, { a, b, turn: by }) => {
+    const scene = by < 0.5 ? a : b;
+    const { map, box } = scene.grid;
+    const hide = map?.crisp ? (by < 0.5 ? 1 - smooth(0, 0.35, by) : smooth(0.65, 1, by)) : 0;
+    const veil = hide ? [box.left, box.top + offset(scene), box.width, box.height] : [0, 0, 1, 1];
     const reach = Math.max(space.width, space.height) * (small ? 0.62 : 0.5);
-    paint.glow({ ...base, box: [star.x - reach, star.y - reach, reach * 2, reach * 2], power: star.power * t.night });
+    paint.glow({ ...base, box: [star.x - reach, star.y - reach, reach * 2, reach * 2], power: star.power * t.night, hide, veil }, hide ? map : null);
+  };
+
+  const bare = () => sharp <= 0.55;
+
+  const flush = () => paint.gl.readPixels(0, 0, 1, 1, paint.gl.RGBA, paint.gl.UNSIGNED_BYTE, speck);
+
+  const orbit = (base, { craft, grid }) => {
+    const ship = paint.ship();
+    if (!ship) return;
+    const { x, y, size } = craft;
+    const wide = Math.min(1800, Math.round(size * ratio));
+    const per = wide / size;
+    const [left, top] = [x - size / 2, y - size / 2];
+    const cut = [left, top].map((v) => Math.max(0, Math.round(-v * per)));
+    const frame = [...cut, ...[space.width - left, space.height - top].map((v, i) => Math.min(wide, Math.round(v * per)) - cut[i])];
+    if (frame[2] < 8 || frame[3] < 8) return;
+    const seen = frame.join();
+    if (t.sun > 0.2 && grid?.map) {
+      const [dx, dy] = [star.x - x, y - scrollY - star.y];
+      const far = Math.hypot(dx, dy) || 1;
+      [dx / far, dy / far, 0.44].forEach((v, i) => (shot.way[i] += (v - shot.way[i]) * 0.06));
+    }
+    const every = shot.tries < 4 ? 0.03 : shot.cost > 22 ? Infinity : Math.max(half ? 0.06 : 0.03, shot.cost * 0.009);
+    if (shot.seen !== seen || Math.abs(t.time - shot.at) > every) {
+      if (shot.seen !== seen) Object.assign(shot, { tries: 0, cost: Infinity });
+      Object.assign(shot, { at: t.time, seen });
+      const trial = ship.live && shot.tries < 4;
+      if (trial) flush();
+      const from = performance.now();
+      ship.shoot(wide, frame, { turn: stance(0.4 + t.time * 0.07, lean[1] * 0.3 + 0.62, lean[0] * 0.12 + Math.sin(t.time * 0.13) * 0.02 - 2.33), way: shot.way, glow: stops[2], time: t.time, day: 1 - t.night, soft: bare() ? 0 : 1 });
+      if (trial) {
+        flush();
+        shot.cost = Math.min(shot.cost, performance.now() - from);
+        shot.tries++;
+      }
+    }
+    const spot = [left + cut[0] / per, top + cut[1] / per - scrollY * 1.12].map((v) => Math.round(v * ratio) / ratio);
+    ship.show({ area: base.area, box: [...spot, frame[2] / per, frame[3] / per], power: t.cruise, dusk: cut[0] && cut[1] ? 1 : 0 });
   };
 
   const fling = (x, y, many = 1) => {
@@ -585,64 +701,125 @@ function start() {
     else if (hole && hover.force > 0.01) base.pull = [...where(hole, hover.x, hover.y).slice(0, 2), hover.force * 1.5 * (1 - smooth(0, 0.08, deep))];
     const set = pair();
     const way = change || !set ? 0 : WAYS.indexOf(set.b.spec().enter || 'flow');
-    const gate = 1 - t.open;
     const rush = way_ ? smooth(0.2, 0.5, deep) * (1 - smooth(0.82, 0.99, deep)) : 0;
     paint.clear(paper);
+    if (!t.open) return;
     if (dark) {
       const pan = reel ? smooth(reel[0], reel[1], scrollY) * area[0] * 0.22 : 0;
-      const values = { ...base, stars: 1, tilt: lean.map((v) => v * 0.5), moveA: [-pan, (-Math.min(scrollY, reel?.[0] ?? scrollY) * 0.14) % area[1]], shown: t.night * (1 - gate * 0.6) * (1 - t.hush * 0.6 * (1 - rush)) };
+      const values = { ...base, stars: 1, tilt: lean.map((v) => v * 0.5), moveA: [-pan, (-Math.min(scrollY, reel?.[0] ?? scrollY) * 0.14) % area[1]], shown: t.night * smooth(0, 0.7, t.open) * (1 - t.hush * 0.6 * (1 - rush)) };
       if (near > 0.01 && deep < 0.44) {
         const [x, y, unit] = middle(hole);
+        if (way_) values.suck = way_.suck;
         values.lens = way_ ? [...way_.core, unit * 3.6 * way_.zoom, near] : [x, y, unit * 3.6, near];
       }
-      const tail = rush > 0.01 ? (small || level > 2 ? 2 : 3) : 1;
+      const tail = rush > 0.01 ? (small || half ? 2 : 3) : 1;
       for (let i = 0; i < tail; i++) stars.draw({ ...values, dive: [...base.dive.slice(0, 2), 1, 1], warp: [rush, deep * 3 + t.time * 0.05, i] }, night);
-    }
-    if (dark && gate > 0.01) {
-      const reach = Math.max(...area) * 0.75;
-      paint.glow({ ...base, box: [area[0] / 2 - reach, area[1] / 2 - reach, reach * 2, reach * 2], power: gate * 0.8 * t.night, slit: 1 });
     }
     if (way_?.hall > 0.004 && dark) {
       paint.cover('hall', { ...base, box: [0, 0, ...area], core: [...way_.core, Math.min(...area) / 2], hall: [way_.hall, way_.run + t.time * 0.16, way_.roll], power: t.night * smooth(0, 0.35, way_.hall), slit: smooth(0.37, 0.6, deep) });
     }
     if (!set) return;
-    if (dark && star.power > 0.01 && t.open > 0.5) shine(base);
-    if (dark && vessel && t.cruise > 0.01) {
-      const { box, map } = vessel;
-      const path = space.width + box.width * 2;
-      const x = space.width + box.width * 0.2 - ((t.time * (small ? 11 : 19) + path * 0.42) % path);
-      const high = space.height * (small ? 0.13 : 0.2) + Math.sin(t.time * 0.09) * 8 - scrollY;
-      const values = { ...base, boxA: [0, 0, box.width, box.height], moveA: [x, high], lightA: light(map), shown: t.cruise * t.night };
-      craft.draw({ ...values, cells: 1 }, hull, hull, vessel, null);
-      craft.draw(values, hull, hull, vessel, null);
-    }
+    if (dark && star.power > 0.01 && t.open > 0.5) shine(base, set);
+    const host_ = t.cruise > 0.01 && order.find((scene) => scene.craft);
+    if (host_) orbit(base, host_);
     const side = (scene) => {
       const { box, map } = scene.grid;
       return [box ? [box.left, box.top, box.width, box.height] : [0, 0, 1, 1], [0, offset(scene)], light(map)];
     };
     const [boxA, moveA, lightA] = side(set.a);
     const [boxB, moveB, lightB] = side(set.b);
-    const all = { ...base, boxA, boxB, moveA, moveB, lightA, lightB, way, tilt: lean, rain: t.rain, busy: t.busy, open: t.open };
-    if (way_) Object.assign(all, { aim: way_.aim, hall: [way_.hall, way_.run, way_.roll] });
+    const all = { ...base, boxA, boxB, moveA, moveB, lightA, lightB, way, tilt: lean, rain: t.rain, busy: t.busy };
+    if (way_) Object.assign(all, { aim: way_.aim, suck: way_.suck, hall: [way_.hall, way_.run, way_.roll] });
     const form = (a, b, more) => {
-      const values = { ...all, ...more };
+      const values = { shown: 1, ...all, ...more };
       if (values.shown < 0.01) return;
-      if (dark && level < 6 && deep < 0.2 && t.open > 0.98 && (values.turn < 0.42 || values.turn > 0.6)) main.draw({ ...values, cells: 1 }, a.slot, b.slot, a.grid, b.grid);
+      const able = paint.able(a.grid, b.grid);
+      if (!able) {
+        if (a !== b) form(a, a, { turn: 0, way: 0, shown: values.shown * (1 - values.turn) });
+        return;
+      }
+      values.shown *= able;
+      if (dark && !bare() && deep < 0.2 && (values.turn < 0.42 || values.turn > 0.6)) main.draw({ ...values, cells: 1 }, a.slot, b.slot, a.grid, b.grid);
       main.draw(values, a.slot, b.slot, a.grid, b.grid);
     };
     const away = ({ grid: { box } }, [, down]) => box && (down + box.top > area[1] + 60 || down + box.top + box.height < -60);
-    if (way === 1 && set.a !== set.b) {
+    if (!change && set.a !== set.b && set.a.grid.map?.drop && set.b.grid.kind === 'hole') {
+      form(set.b, set.b, { turn: 0, way: 0, boxA: boxB, moveA: moveB, lightA: lightB, shown: smooth(0.04, 0.5, set.turn) });
+      const [x, y, unit] = middle(set.b);
+      const trail = [moveA[0], moveA[1] * (1 - 0.62 * smooth(0, 0.3, set.turn))];
+      if (set.turn < 0.99) form(set.a, set.a, { way: 3, turn: set.turn, boxB: boxA, moveA: trail, moveB: trail, lightB: lightA, lens: [x, y, unit, 0] });
+    } else if (way === 1 && set.a !== set.b) {
       if (way_ ? way_.fade > 0.01 || way_.hall > 0.004 : !away(set.a, moveA)) form(set.a, set.a, { turn: 0, way: 0 });
-      if (!away(set.b, moveB)) form(set.b, set.b, { turn: 0, way: 0, boxA: boxB, moveA: moveB, lightA: lightB, hall: [0, 0, 0], dive: [0, 0, 1, 1] });
+      if (!away(set.b, moveB)) form(set.b, set.b, { turn: 0, way: 0, boxA: boxB, moveA: moveB, lightA: lightB, hall: [0, 0, 0], suck: [0, 0], dive: [0, 0, 1, 1] });
     } else if (!way_ || way_.fade > 0.01 || way_.hall > 0.004) form(set.a, set.b, { turn: set.turn, shown: 1 - 0.72 * hushed(set) });
-    const host = loose.live && deep < 0.1 && order.find((scene) => scene.id === owner);
-    if (host) dust.draw({ ...base, moveA: [0, offset(host)], shown: 1 - deep * 10 }, motes.load(loose));
+    const flat = { ...base, dive: [area[0] / 2, area[1] / 2, 1, 1], pull: [0, 0, 0] };
+    const host = loose.live && order.find((scene) => scene.id === owner);
+    const sunk = host && host === flight?.scene ? 1 - deep * 10 : 1;
+    if (host && sunk > 0) dust.draw({ ...(sunk < 1 ? base : flat), moveA: [0, offset(host)], shown: sunk }, motes.load(loose));
     if (doom) drown(base, doom, hole);
     if (way_ && dark && deep > 0.4) {
       const reach = Math.max(...area) * (0.32 + 0.3 * smooth(0.5, 0.75, deep));
       const power = smooth(0.4, 0.56, deep) * (1 - smooth(0.66, 0.84, deep)) * t.night;
       if (power > 0.01) paint.glow({ ...base, box: [way_.core[0] - reach, way_.core[1] - reach, reach * 2, reach * 2], power });
     }
+  };
+
+  after.port1.onmessage = ({ data }) => {
+    spent += (performance.now() - data - spent) * 0.15;
+  };
+
+  const weigh = () => {
+    flush();
+    const from = performance.now();
+    draw();
+    flush();
+    return Math.max(performance.now() - from, spent);
+  };
+
+  const budget = (slowly = half) => (slowly ? 28 : 13);
+  const guess = (cost, from, to) => cost * (0.35 + 0.65 * (to / from) ** 2);
+
+  const lower = () => {
+    if (half && bare()) return false;
+    cuts.push({ sharp, half });
+    level++;
+    if (sharp > 0.75) sharp = Math.max(0.7, sharp * 0.74);
+    else if (!half) half = true;
+    else sharp = 0.55;
+    return true;
+  };
+
+  const lighten = (at) => {
+    let cost = weigh();
+    if (cost < budget()) {
+      patient = at + 4000;
+      return true;
+    }
+    const start = level;
+    while (cost > budget() * 0.9) {
+      const from = sharp;
+      if (!lower()) break;
+      cost = guess(cost, from, sharp);
+    }
+    if (level === start) {
+      if (cost > 75) return false;
+      patient = at + 6000;
+      return true;
+    }
+    patient = at + 500;
+    fit();
+    draw();
+    return true;
+  };
+
+  const lift = () => {
+    const next = cuts.at(-1);
+    raised++;
+    if (guess(weigh(), sharp, next.sharp) > budget(next.half) * 0.65) return;
+    ({ sharp, half } = cuts.pop());
+    level--;
+    fit();
+    draw();
   };
 
   const giveUp = () => {
@@ -661,12 +838,13 @@ function start() {
     print();
   };
 
-  const settle = () => {
+  const settle = (on = true) => {
     const ids = [...document.querySelectorAll('.deck .screen')].map((el) => el.id);
     const line = scrollY + innerHeight * 0.45;
     const here = ids.filter((id) => landing(id) <= line).at(-1) || ids[0];
     const past = Math.min(scrollY - landing(here), innerHeight * 0.4);
-    document.documentElement.dataset.still = '';
+    if (on) document.documentElement.dataset.still = '';
+    else delete document.documentElement.dataset.still;
     if (known && document.querySelector('.page.is-ready')) scrollTo({ top: landing(here) + past, behavior: 'instant' });
   };
 
@@ -677,13 +855,16 @@ function start() {
   const tick = (at) => {
     frame = 0;
     if (!paint || paused) return;
+    const slept = at - last > 240;
+    heavy = at - last > 110 ? heavy + 1 : 0;
     const gap = Math.min(at - last, 100);
-    const quick = at < lively || change || t.opening || t.open < 0.99 || t.busy > 0.05 || loose.live || (t.sunk > 0 && t.sunk < 1) || (t.dive > 0.002 && t.dive < 0.98);
+    const quick = at < lively || change || t.opening || t.busy > 0.05 || loose.live || (t.path > 0.002 && t.path < 2) || (t.dive > 0.002 && t.dive < 0.98);
     if ((!quick || half) && at - drawn < 30) {
       frame = requestAnimationFrame(tick);
       return;
     }
     last = at;
+    if (quick) after.port2.postMessage(performance.now());
     const step = gap / 1000;
     const soft = 1 - Math.exp(-step * 5);
     t.time += step;
@@ -691,7 +872,7 @@ function start() {
     if (t.at < 0) t.at = Math.round(to);
     if (change) {
       change.age += step;
-      if (change.age >= SPAN) {
+      if (change.age >= (change.span || SPAN)) {
         const { scene, next } = change;
         change = null;
         if (next) turn(scene, next);
@@ -710,13 +891,14 @@ function start() {
     const clear = t.open > 0.75 ? 1 : 0;
     ease('busy', t.busyGoal, soft);
     ease('night', look.paper === 'space' ? 1 : 0, 1 - Math.exp(-step * 7));
-    ease('hush', spec.ship || spec.sky ? 1 - close : 1, soft);
+    ease('hush', spec.craft || spec.sky ? 1 - close : 1, soft);
 
     const shift = 1 - Math.exp(-step * 7);
     stops = stops.map((stop, i) => stop.map((v, c) => v + (goal.stops[i][c] - v) * shift));
     paper = paper.map((v, c) => v + (goal.paper[c] - v) * shift);
     ease('sun', clear && !change ? 1 : 0, 1 - Math.exp(-step * (change ? 7 : 1.6)));
-    const cruising = spec.ship ? close * clear : 0;
+    const hidden = space.width < space.height && ['portrait', 'rabbit'].includes(spec.type);
+    const cruising = near?.craft && !hidden && paint.ship() ? close * clear : 0;
     ease('cruise', cruising, 1 - Math.exp(-step * (cruising > t.cruise ? 1.4 : 9)));
     lean[0] += (leanGoal[0] + (small ? Math.sin(t.time * 0.5) * 0.1 : 0) - lean[0]) * (1 - Math.exp(-step * 3.4));
     lean[1] += (leanGoal[1] - lean[1]) * (1 - Math.exp(-step * 3.4));
@@ -739,16 +921,19 @@ function start() {
     draw();
     tell();
     drawn = at;
-    if (quick) slow = gap > (half ? 84 : 27) ? slow + (gap > 60 ? 3 : 1) : Math.max(0, slow - 0.4);
-    if (slow > 14) {
-      slow = 0;
-      level++;
-      if (sharp > 0.75) {
-        sharp = Math.max(0.7, sharp * 0.74);
-        fit();
-        draw();
-      } else if (!half) half = true;
-      else return giveUp();
+    if (held || slept) slow = calmly = swift = 0;
+    const late = !held && !slept && at > patient && gap > (half ? 84 : quick ? 27 : 60);
+    if (quick) slow = late ? slow + (gap > 60 ? 3 : 1) : Math.max(0, slow - 0.4);
+    if (late) calmly = 0;
+    else if (!quick) calmly++;
+    else if (gap < (half ? 45 : 20)) swift++;
+    if (cuts.length && raised < 6 && !quick && calmly > 110 * (1 + raised * 0.5) && swift > 50) {
+      slow = calmly = swift = 0;
+      lift();
+    }
+    if (slow > 14 || (heavy > 1 && !held && at > patient)) {
+      slow = calmly = swift = heavy = 0;
+      if (!lighten(at)) return giveUp();
     }
     if (at < awake) frame = requestAnimationFrame(tick);
   };
@@ -774,7 +959,48 @@ function start() {
     }
   };
 
-  const still = ({ grid, spec, top, id }) => {
+  const sunrise = (pen, x, y, tall) => {
+    const reach = Math.max(space.width, space.height) * (small ? 0.62 : 0.5);
+    const halo = pen.createRadialGradient(x, y, 0, x, y, reach);
+    for (let i = 0; i <= 24; i++) {
+      const d = (i / 24) ** 2;
+      const fade = smooth(1, 0.1, d);
+      halo.addColorStop(d, css(stops, 0.7, Math.min(1, (0.0067 / (d * d + 0.012)) * fade * fade)));
+    }
+    pen.fillStyle = halo;
+    pen.fillRect(0, 0, space.width, tall);
+    const line = pen.createLinearGradient(x - reach, 0, x + reach, 0);
+    [[0, 0], [0.25, 0.1], [0.42, 0.4], [0.5, 0.9], [0.58, 0.4], [0.75, 0.1], [1, 0]].forEach(([stop, power]) => line.addColorStop(stop, css(stops, 0.72, power)));
+    pen.fillStyle = line;
+    for (const [thick, power] of [[reach * 0.022, 0.16], [reach * 0.011, 0.3], [reach * 0.004, 0.7]]) {
+      pen.globalAlpha = power;
+      pen.fillRect(x - reach, y - thick / 2, reach * 2, thick);
+    }
+    pen.globalAlpha = 1;
+    const ball = pen.createRadialGradient(x, y, 0, x, y, reach * 0.054);
+    [[0, 1], [0.7, 1], [0.86, 0.6], [1, 0]].forEach(([stop, power]) => ball.addColorStop(stop, `rgb(255 255 255 / ${power})`));
+    pen.fillStyle = ball;
+    pen.fillRect(x - reach * 0.06, y - reach * 0.06, reach * 0.12, reach * 0.12);
+  };
+
+  const moor = async (pen, { craft, top }, dark) => {
+    const image = new Image();
+    image.src = '/art/ship.webp';
+    if (!(await image.decode().then(() => true, () => false))) return;
+    const { x, y, size } = craft;
+    const [left, high] = [x - size / 2, y - top - size / 2];
+    pen.drawImage(image, left, high, size, size);
+    if (!dark || left >= 0 || high >= 0) return;
+    const shade = pen.createLinearGradient(0, 0, (left + size) * 0.55, (high + size) * 0.55);
+    const [red, green, blue] = paper.map((v) => Math.round(v * 255));
+    [[0, 0.72], [0.4, 0.4], [1, 0]].forEach(([stop, power]) => shade.addColorStop(stop, `rgb(${red} ${green} ${blue} / ${power})`));
+    pen.fillStyle = shade;
+    pen.fillRect(0, 0, left + size, high + size);
+  };
+
+  const still = async (scene) => {
+    const { grid, spec, top, id } = scene;
+    const mine = (scene.sheet = (scene.sheet || 0) + 1);
     let own = prints.querySelector(`[data-of="${id}"]`);
     if (!grid?.box) return own?.remove();
     if (!own) {
@@ -789,30 +1015,33 @@ function start() {
     Object.assign(own.style, { top: `${top}px`, width: `${space.width}px`, height: `${tall}px` });
     const pen = sheet(own, tall);
     const sun = light(map);
+    const tall_ = space.width < space.height && ['portrait', 'rabbit'].includes(spec().type);
     if (spec().star === 'rim' && dark) {
       const [dx, dy, dr] = map.disc || [0.5, 0.5, 0.4];
-      const x = box.left + (dx + sun[0] * dr * 1.08) * box.width;
-      const y = box.top + dy * box.height + sun[1] * dr * 1.08 * box.width;
-      const glow = pen.createRadialGradient(x, y, 0, x, y, space.width * 0.4);
-      [[0, '#fff'], [0.035, '#fff'], [0.06, css(stops, 0.7, 0.5)], [0.3, css(stops, 0.6, 0.12)], [1, css(stops, 0.6, 0)]].forEach(([stop, tone]) => glow.addColorStop(stop, tone));
-      pen.fillStyle = glow;
-      pen.fillRect(0, 0, space.width, tall);
+      sunrise(pen, box.left + (dx + sun[0] * dr * 1.08) * box.width, box.top + dy * box.height + sun[1] * dr * 1.08 * box.width, tall);
     }
-    stamp(pen, grid, { stops, sun, back: dark && papers.space[0], letter: (j) => pick(seed[j + 2], seed[j + 3]) });
+    if (scene.craft && !tall_) await moor(pen, scene, dark);
+    if (mine !== scene.sheet) return;
+    const job = stamping(pen, grid, { stops, sun, back: dark && papers.space[0], letter: (j) => pick(seed[j + 2], seed[j + 3]) });
+    while (!job.next().done) {
+      await new Promise((done) => setTimeout(done));
+      if (mine !== scene.sheet) return;
+    }
   };
 
   let sheets = 0;
-  const print = () => {
+  const lay = async (list) => {
     const mine = ++sheets;
+    const left = [...list].sort((a, b) => Math.abs(a.top - scrollY) - Math.abs(b.top - scrollY));
+    while (mine === sheets && !paint && left.length) {
+      await still(left.shift());
+      await new Promise((done) => setTimeout(done, 30));
+    }
+  };
+  const print = () => {
     heaven();
     tell();
-    const left = [...order].sort((a, b) => Math.abs(a.top - scrollY) - Math.abs(b.top - scrollY));
-    const next = () => {
-      if (mine !== sheets || paint || !left.length) return;
-      still(left.shift());
-      setTimeout(next, 30);
-    };
-    next();
+    lay(order);
   };
 
   const turn = (scene, made) => {
@@ -839,7 +1068,7 @@ function start() {
     if (mine !== scene.ticket || !made) return;
     if (!paint) {
       scene.grid = made;
-      still(scene);
+      if (!held) still(scene);
       tell();
       return;
     }
@@ -869,23 +1098,66 @@ function start() {
   };
   const watch = new ResizeObserver(() => review());
 
-  const opened = (calm.matches ? Promise.resolve(null) : painter(canvas).catch(() => null)).then(async (made) => {
+  const taxed = async () => {
+    if (!paint || bare()) return Boolean(paint);
+    for (let i = 0; i < 5; i++) {
+      if (weigh() <= 24) return false;
+      await new Promise((done) => setTimeout(done, 180));
+    }
+    return true;
+  };
+
+  const arm = (made) => {
     paint = made;
+    shot.seen = '';
+    if (made.weak) while (lower());
+    main = made.group(count, seed);
+    stars = made.group(small ? 150 : 380, seeds(small ? 150 : 380));
+    const many = loose.b.length / 4;
+    const chance = seeds(many);
+    dust = made.group(many, chance);
+    Object.assign(torn, {
+      b: new Float32Array(many * 4),
+      cb: new Uint8Array(many * 4),
+      seeds: Array.from({ length: many }, (_, i) => [(i * 0.618034) % 1, chance[i * 4], chance[i * 4 + 2], (chance[i * 4] * 7.3) % 1])
+    });
+    night = stars.slot();
+    motes = dust.slot();
+    shreds = dust.slot();
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      if (paint !== made) return;
+      giveUp();
+      if (++fallen < 4) setTimeout(revive, 900 * fallen);
+    });
+  };
+
+  const revive = async () => {
+    const next = document.createElement('canvas');
+    const made = await painter(next, () => stay(20, 0.6), taxed).catch(() => null);
+    if (!made || paint) return;
+    canvas = next;
+    sheets++;
+    arm(made);
+    for (const scene of scenes.values()) {
+      scene.sheet = (scene.sheet || 0) + 1;
+      scene.spare = null;
+      scene.slot = scene.grid && main.slot().load(scene.grid);
+    }
+    settle(false);
+    holder.replaceChildren(canvas);
+    prints.replaceChildren();
+    space.width = 0;
+    fit();
+    measure();
+    t.at = goalAt();
+    stay(75, 1);
+  };
+
+  const opened = (calm.matches ? Promise.resolve(null) : painter(canvas, () => stay(20, 0.6), taxed).catch(() => null)).then(async (made) => {
     known = true;
-    if (made) {
-      main = made.group(count, seed);
-      stars = made.group(small ? 150 : 380, seeds(small ? 150 : 380));
-      craft = made.group(1100, seeds(1100));
-      const many = loose.b.length / 4;
-      const chance = seeds(many);
-      dust = made.group(many, chance);
-      Object.assign(torn, { b: new Float32Array(many * 4), cb: new Uint8Array(many * 4), seeds: Array.from({ length: many }, (_, i) => [((i * 0.618034) % 1), chance[i * 4], chance[i * 4 + 2], (chance[i * 4] * 7.3) % 1]) });
-      night = stars.slot();
-      hull = craft.slot();
-      motes = dust.slot();
-      shreds = dust.slot();
-      canvas.addEventListener('webglcontextlost', () => paint && giveUp());
-    } else {
+    if (made) arm(made);
+    else {
       settle();
       await document.fonts.load("700 48px 'Martian Mono'", GLYPHS).catch(() => {});
       canvas = document.createElement('canvas');
@@ -895,7 +1167,6 @@ function start() {
     fit();
     measure();
     if (!made) heaven();
-    if (t.open < 1) stay(20, 20);
     return Boolean(made);
   });
 
@@ -977,14 +1248,38 @@ function start() {
     },
     async ready() {
       await Promise.all([opened, single('logo')]);
-      for (let i = 0; i < 160 && !order[Math.round(goalAt())]?.grid; i++) await new Promise((done) => setTimeout(done, 25));
+      const drawn = () => {
+        const grid = order[Math.round(goalAt())]?.grid;
+        return grid && (!paint || paint.able(grid, grid) > 0);
+      };
+      for (let i = 0; i < 320 && !drawn(); i++) await new Promise((done) => setTimeout(done, 25));
     },
-    tunnel() {
+    hold() {
       t.open = 0;
-      stay(20, 20);
+      if (held) return;
+      held = true;
+      if (known || performance.now() - born < WEAK) return;
+      while (!half) lower();
+    },
+    boot(el) {
+      const scene = order[Math.round(goalAt())];
+      if (!paint || !scene?.grid || course()?.deep > 0.02) return false;
+      const grid = ink(el, space, count, offset(scene));
+      if (!grid) return false;
+      const slot = (scene.spare || main.slot()).load(grid);
+      scene.spare = slot;
+      change = { scene, slot, grid, age: 0.28, span: BOOT };
+      return true;
     },
     begin() {
-      if (t.open < 1) t.opening = true;
+      held = false;
+      if (known && !paint) lay(order.filter(({ sheet }) => !sheet));
+      if (t.open < 1) {
+        t.opening = true;
+        t.open = 0.001;
+      }
+      last = performance.now();
+      if (paint) draw();
       stay(75, 3);
     },
     rest(on) {

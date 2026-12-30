@@ -1,6 +1,6 @@
 export const papers = {
-  space: ['#020504', '#f3fff8', '#9dbbab', '#0c1813', '#46f594'],
-  white: ['#f4f7f5', '#06110b', '#4d6156', '#ffffff', '#0a7a41'],
+  space: ['#020406', '#f4f9ff', '#a0b1c4', '#0c131c'],
+  white: ['#f4f6f9', '#070f1a', '#4c5a6d', '#ffffff', '#155bc4'],
   lavender: ['#e3e6ee', '#0d0b26', '#55566f', '#f2f4f9', '#2436c9'],
   beige: ['#eadfcc', '#241708', '#6b5a43', '#f5eee0', '#a33d0c'],
   pink: ['#f0dce4', '#2b0b1c', '#74505f', '#f9eef2', '#b3135e'],
@@ -10,13 +10,13 @@ export const papers = {
 };
 
 export const codes = {
-  matrix: ['#06301b', '#12a354', '#5dffa6'],
-  gold: ['#3a2305', '#c07a14', '#ffd76a'],
-  red: ['#3d060a', '#d0202a', '#ff8d7a'],
-  blue: ['#07224d', '#1f7fe0', '#86d2ff'],
-  purple: ['#260a4a', '#8036dc', '#d59cff'],
-  pink: ['#430b29', '#dd2f7f', '#ff9ec6'],
-  white: ['#1c2420', '#7d8a83', '#dfe8e3']
+  blue: ['#07224d', '#1f7fe0', '#86d2ff', '#62b6ff'],
+  matrix: ['#06301b', '#12a354', '#5dffa6', '#46f594'],
+  gold: ['#3a2305', '#c07a14', '#ffd76a', '#f0b93f'],
+  red: ['#3d060a', '#d0202a', '#ff8d7a', '#ff6f61'],
+  purple: ['#260a4a', '#8036dc', '#d59cff', '#c285ff'],
+  pink: ['#430b29', '#dd2f7f', '#ff9ec6', '#ff7db0'],
+  white: ['#1c2024', '#7d848c', '#e2e7ec', '#e2e7ec']
 };
 
 export const parse = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);

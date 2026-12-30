@@ -63,7 +63,7 @@ function Room({ ref, open, onLeave }) {
         <ol className="road">
           {[...jobs, study].map(([title, place, when, note], i) => (
             <li key={place} data-far={5 + i * 3.5}>
-              <i aria-hidden="true" style={{ backgroundPositionX: `${i * 25}%` }} />
+              <i aria-hidden="true" style={{ backgroundPositionX: `${(i * 100) / 3}%` }} />
               <div>
                 <strong>{title}</strong>
                 <span>{place}</span>

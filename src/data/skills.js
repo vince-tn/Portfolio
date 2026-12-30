@@ -62,8 +62,7 @@ export const tools = [
 ];
 
 export const jobs = [
-  ['Webmaster', 'NAIS Corp', 'Oct 2025 to now', 'I maintain websites and the Linux servers behind them.'],
-  ['Webmaster', 'CovaU Energy', 'Oct 2025 to now', 'I built the My Account portal and manage the main website.'],
+  ['Webmaster', 'NAIS Corp and CovaU Energy', 'Oct 2025 to now', 'I built CovaU’s My Account portal, manage its main website and maintain the Linux servers behind our sites.'],
   ['Web developer', 'Personal and freelance projects', 'Dec 2022 to Dec 2025', 'I built web apps and back ends, some of them in PHP.'],
   ['IT intern', 'Sydenham Laboratories', 'Aug to Sep 2023', 'I built internal web tools and fixed hardware, software and networks.']
 ];

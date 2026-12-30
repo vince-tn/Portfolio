@@ -1,0 +1,72 @@
+.ask {
+  position: relative;
+  margin-top: clamp(16px, 3dvh, 28px);
+}
+
+.ask form {
+  display: flex;
+  background: var(--field);
+}
+
+.ask form:focus-within {
+  outline: 2px solid var(--accent);
+}
+
+.ask input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.8em 0 0.8em 0.95em;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: max(16px, 1em);
+}
+
+.ask input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.ask form button {
+  min-width: 4.6em;
+  padding: 0 1.1em;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 500;
+}
+
+.ask form button:hover {
+  background: var(--accent);
+}
+
+.reply:not(:empty) {
+  max-height: 30dvh;
+  margin-bottom: 0.9em;
+  overflow-y: auto;
+  text-wrap: pretty;
+}
+
+.reset {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  padding: 0.35em 0;
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.reset:hover {
+  color: var(--accent);
+}
+
+.reply small {
+  display: block;
+  margin-top: 0.35em;
+  color: var(--soft);
+  font-size: 0.875rem;
+}

@@ -1,0 +1,139 @@
+.project {
+  display: grid;
+  grid-template-columns: auto minmax(15rem, 1fr);
+  align-content: center;
+  align-items: end;
+  gap: calc(clamp(28px, 3.2vw, 60px) * var(--air));
+}
+
+[data-sides='swapped'] .project {
+  grid-template-columns: minmax(15rem, 1fr) auto;
+}
+
+[data-sides='swapped'] .shot {
+  order: 2;
+}
+
+.shot {
+  display: block;
+  width: min(62vw, (100dvh - var(--head) - var(--foot)) * 1.6);
+  aspect-ratio: 1.6;
+}
+
+.shot.is-shape {
+  pointer-events: none;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  object-fit: cover;
+  object-position: top;
+}
+
+.shot.is-clear img {
+  opacity: 1;
+  transition: opacity 0.6s;
+}
+
+.project-text {
+  max-width: 26rem;
+  padding-right: 14px;
+}
+
+.project h2 {
+  font-size: clamp(1.9rem, min(2.9vw, 6.4dvh), 3.3rem);
+}
+
+.mark {
+  display: block;
+  width: auto;
+  height: 1.15em;
+  margin-bottom: 0.45em;
+}
+
+[data-background='dark'] .mark-deck {
+  filter: invert(1);
+}
+
+.project-text p {
+  margin-top: 0.9em;
+}
+
+.project .stack {
+  margin-top: 1.2em;
+  color: var(--soft);
+  font-size: 0.94em;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 1.3em;
+  font-weight: 500;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .project,
+  [data-sides='swapped'] .project {
+    grid-template-columns: 1fr;
+    align-content: start;
+    align-items: start;
+    gap: clamp(16px, 3dvh, 32px);
+  }
+
+  .shot {
+    width: 100%;
+    height: calc(100dvh - var(--head) - var(--foot) - 19.5rem);
+    min-height: 170px;
+    aspect-ratio: auto;
+  }
+
+  [data-sides='swapped'] .shot {
+    order: 0;
+  }
+
+  .project-text {
+    max-width: 34rem;
+  }
+
+  .mark {
+    display: inline-block;
+    height: 0.95em;
+    margin: 0 0.35em 0 0;
+    vertical-align: -0.12em;
+  }
+
+  .project-text p {
+    margin-top: 0.6em;
+  }
+
+  .project .stack {
+    margin-top: 0.8em;
+  }
+}
+
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  .mark {
+    display: inline-block;
+    height: 0.9em;
+    margin: 0 0.35em 0 0;
+    vertical-align: -0.1em;
+  }
+
+  .project-text p {
+    margin-top: 0.5em;
+  }
+
+  .project .stack {
+    margin-top: 0.7em;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) and (min-width: 700px) {
+  .shot {
+    height: calc(100dvh - var(--head) - var(--foot) - 26rem);
+  }
+}

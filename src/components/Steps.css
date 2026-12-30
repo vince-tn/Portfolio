@@ -1,0 +1,57 @@
+.steps {
+  position: fixed;
+  z-index: 3;
+  top: 50%;
+  right: 0;
+  display: grid;
+  gap: 8px;
+  translate: 0 -50%;
+}
+
+.steps button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 30px;
+  height: min(18px, 3.2dvh);
+  padding-right: 8px;
+}
+
+.steps button::after {
+  width: 8px;
+  height: 2px;
+  background: var(--ink);
+  content: '';
+  opacity: 0.35;
+  transition:
+    width 0.3s,
+    opacity 0.3s;
+}
+
+.steps button:hover::after {
+  opacity: 1;
+}
+
+.steps button[aria-current]::after {
+  width: 18px;
+  opacity: 1;
+}
+
+.steps button:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (max-width: 899px) {
+  .steps button {
+    width: 18px;
+    padding-right: 4px;
+  }
+
+  .steps button::after {
+    width: 5px;
+  }
+
+  .steps button[aria-current]::after {
+    width: 10px;
+  }
+}

@@ -1,0 +1,114 @@
+import { choices, clean, places, sections } from '../data/controls';
+import { shapes } from '../data/shapes';
+
+export const names = Object.keys(shapes);
+
+const lookup = new Map([['logo', 'logo'], ['your logo', 'logo'], ['the logo', 'logo']]);
+for (const [name, words] of Object.entries(shapes)) {
+  for (const word of words.split('|')) if (word && !lookup.has(word) && !shapes[word]) lookup.set(word, name);
+}
+for (const name of names) lookup.set(name, name);
+
+const single = (word) => {
+  if (/ies$/.test(word)) return `${word.slice(0, -3)}y`;
+  if (/(ch|sh|x|ss)es$/.test(word)) return word.slice(0, -2);
+  return word.replace(/s$/, '');
+};
+const object = (text) => lookup.get(text) || lookup.get(single(text));
+
+const article = (name) => (/^(jeans|glasses|sunglasses|skis|swords|scissors|chains|french fries|grapes|cherries|pancakes|headphones|theatre masks|footprints|paw prints|bacon|spaghetti|sushi|rice|popcorn|money|poop|coral|meditation|honey|milk|bread|corn|broccoli|soap)$/.test(name) ? '' : /^(earth|saturn|statue of liberty|tokyo tower|mount fuji|sun|full moon)$/.test(name) ? 'the ' : /^[aeiou8]/.test(name) && !/^(uni|ufo)/.test(name) ? 'an ' : 'a ');
+const title = { work: 'Work', about: 'About', skills: 'Skills', contact: 'Contact', top: 'the start' };
+
+const place = (text) =>
+  ({ work: 'work', projects: 'work', project: 'work', about: 'about', 'about me': 'about', skills: 'skills', skill: 'skills', stack: 'skills', experience: 'skills', contact: 'contact', 'contact me': 'contact', top: 'top', home: 'top', start: 'top', beginning: 'top' })[text];
+
+const paint = (text) => ({ grey: 'white', gray: 'white', purple: 'lavender', default: 'lavender', beige: 'sand', cream: 'sand', black: 'dark', night: 'dark', light: 'lavender' })[text] || text;
+const dust = (text) => ({ orange: 'spectral', default: 'spectral', original: 'spectral', yellow: 'gold', golden: 'gold', brown: 'gold', violet: 'purple', grey: 'black', gray: 'black' })[text] || text;
+
+export function understand(raw) {
+  const plain = raw
+    .toLowerCase()
+    .replace(/[.!,]+/g, ' ')
+    .replace(/^(hey|hi|hello|ok|okay)\s+(?=\S+\s+\S)/, '')
+    .replace(/\b(please|pls|just|now|for me)\b/g, ' ')
+    .replace(/^\s*(can|could|would) you\s+/, '')
+    .replace(/^\s*(i want( you)? to|let's|lets)\s+/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const done = (reply, ...actions) => {
+    const checked = clean(actions, names);
+    return checked.length === actions.length ? { reply, actions: checked } : null;
+  };
+  let m;
+
+  if (/^(reset|reset (the )?(page|site|everything)|start over|undo( everything| all)?|back to normal|go back to normal)$/.test(plain)) {
+    return done('The page is back to how it was.', { do: 'reset', value: '' });
+  }
+  if ((m = raw.trim().match(/^(?:please )?(?:write|spell)(?: out)?\s+["“']?(.{1,40}?)["”']?[.!]?$/i))) {
+    return done(`It says “${m[1]}”.`, { do: 'write', value: m[1] });
+  }
+  if (/\b(dark|night)( ?mode| theme)?$/.test(plain) && plain.split(' ').length <= 6) {
+    return done('The page is dark.', { do: 'background', value: 'dark' });
+  }
+  if (/\b(light|day) ?(mode|theme)$/.test(plain)) return done('The page is light.', { do: 'background', value: 'lavender' });
+  if ((m = plain.match(/^(?:make|turn|change|set|paint)?\s*(?:the |your )?(?:background|page|site|website|paper)(?: colou?r)?(?: to be| to| into)? (\w+)$/)) || (m = plain.match(/^(\w+) (?:background|page)$/))) {
+    const value = paint(m[1]);
+    if (choices.background.includes(value)) return done(`The background is ${value}.`, { do: 'background', value });
+  }
+  if ((m = plain.match(/^(?:make|turn|change|set|paint)?\s*(?:the |your )?(?:sand|grains?|particles|logo)(?: colou?r)?(?: to be| to| into)? (\w+)$/)) || (m = plain.match(/^(\w+) sand$/))) {
+    const value = dust(m[1]);
+    if (choices.sand.includes(value)) return done(value === 'spectral' ? 'The sand is back to its own colours.' : `The sand is ${value}.`, { do: 'sand', value });
+  }
+  if ((m = plain.match(/^(?:make |set )?(?:the |all )?(?:text|font|words|letters)(?: size)? (?:to be |to )?(bigger|larger|large|big|huge|smaller|small|normal)$/)) || (m = plain.match(/^(bigger|larger|large|smaller|small|normal) (?:text|font)$/))) {
+    const value = /^(big|lar|hug)/.test(m[1]) ? 'large' : m[1].startsWith('small') ? 'small' : 'normal';
+    return done(`The text is ${value === 'normal' ? 'normal size' : value}.`, { do: 'text', value });
+  }
+  if ((m = plain.match(/^(?:make )?(?:it|the (?:logo|sand|art|shape))(?: (?:a )?(?:lot|bit|little))? (bigger|larger|large|smaller|small)$/)) || (m = plain.match(/^(bigger|larger|smaller)$/))) {
+    const value = m[1].startsWith('small') ? 'small' : 'large';
+    return done(`It’s ${value === 'small' ? 'smaller' : 'larger'}.`, { do: 'size', value });
+  }
+  if ((m = plain.match(/^(?:move|put|place|shift)?\s*(?:the |your )?(it|logo|sand|art|shape|name|text)(?: (?:to|on|in|at))?(?: the)? (left|right|cent(?:er|re)|middle)(?: side)?$/))) {
+    const side = /^(cent|mid)/.test(m[2]) ? 'center' : m[2];
+    const value = /name|text/.test(m[1]) && side !== 'center' ? (side === 'left' ? 'right' : 'left') : side;
+    return done(`Moved to the ${side === 'center' ? 'middle' : side}.`, { do: 'art', value });
+  }
+  if ((m = plain.match(/^(?:swap|flip|switch|mirror)(?: the)?(?: sides| layout| page)?$/))) return done('The sides are swapped.', { do: 'sides', value: 'swapped' });
+  if ((m = plain.match(/^(?:put|move|show|make)?\s*(?:the |your )?([a-z ]+?)(?: section| page)? (?:first|to the (?:top|front)|at the top)$/))) {
+    const value = place(m[1]);
+    if (sections.includes(value)) return done(`${title[value]} comes first now.`, { do: 'order', value });
+  }
+  if ((m = plain.match(/^(hide|remove|show|bring back)(?: the| your)? ([a-z ]+?)(?: section| page)?$/))) {
+    const value = place(m[2]);
+    const hide = /hide|remove/.test(m[1]);
+    if (sections.includes(value)) {
+      return hide ? done(`${title[value]} is hidden.`, { do: 'hide', value }) : done(`Here’s ${title[value]}.`, { do: 'show', value }, { do: 'go', value });
+    }
+  }
+  if ((m = plain.match(/^(?:go to|open|take me to|show me|see)(?: the| your)? ([a-z ]+?)(?: section| page)?$/))) {
+    const value = place(m[1]);
+    if (places.includes(value)) return done(`Here’s ${title[value]}.`, { do: 'go', value });
+  }
+  if (/^(hire|contact|email|message|call) (me|you|him|them|paul)$/.test(plain)) return done('Here’s Contact.', { do: 'go', value: 'contact' });
+  if (choices.sand.includes(plain) && !shapes[plain]) return done(`The sand is ${plain}.`, { do: 'sand', value: plain });
+  const wanted = plain
+    .replace(/^(?:make|draw|build|form|create|show|bring back|shape|become|be|give|turn|morph|change)\b(?: me)?(?: (?:it|this|that|the sand|the logo))?(?: (?:in|into|to|like|be))*\s*/, '')
+    .replace(/^(?:a picture of |picture of )/, '')
+    .replace(/^(?:a|an|the|some|your)\s+/, '')
+    .replace(/ (?:out of sand|in sand|with sand|shape)$/, '');
+  const shape = wanted && object(wanted);
+  if (shape) return done(shape === 'logo' ? 'The logo is back.' : `Here’s ${article(shape)}${shape}.`, { do: 'shape', value: shape });
+  return null;
+}
+
+export function guess(raw) {
+  const words = raw.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
+  const asking = /\?\s*$/.test(raw) || /^(who|what|when|where|why|how|which|is|are|does|do|did|can|could|tell|has|have)$/.test(words[0] || '');
+  if (asking || /^(change|delete|remove|add|hide|move|set|put)$/.test(words[0] || '')) return null;
+  const colour = words.find((word) => choices.sand.includes(word) || choices.background.includes(word));
+  if (/^(make|draw|build|form|create|show|turn|a|an)$/.test(words[0]) || words.length <= 3) {
+    const name = [...words].reverse().map((word) => (word.length > 2 && !['make', 'draw', 'the', 'and', 'you', 'page', 'site'].includes(word) ? object(word) : null)).find(Boolean);
+    if (name && !colour && words.length <= 8) return { reply: `Here’s ${article(name)}${name}.`, actions: [{ do: 'shape', value: name }] };
+  }
+  if (words.length && words.length <= 3 && raw.trim().length <= 24) return { reply: `It says “${raw.trim()}”.`, actions: [{ do: 'write', value: raw.trim() }] };
+  return null;
+}

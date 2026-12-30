@@ -1,33 +1,39 @@
-import Art from './Art';
+import { memo, useRef } from 'react';
+import Screen from './Screen';
+import Icon from './Icon';
+import useSand from '../lib/useSand';
 import './About.css';
 
-const Out = ({ href, children }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer">
-    {children}
-  </a>
-);
+const places = [
+  ['Letterboxd', 'letterboxd', 'https://letterboxd.com/Vince_tn/'],
+  ['Goodreads', 'goodreads', 'https://www.goodreads.com/user/show/193170110-paul-alcantara'],
+  ['Spotify', 'spotify', 'https://open.spotify.com/user/21ejj7gjbgpyqvi46nbkjbwdq'],
+  ['MyAnimeList', 'myanimelist', 'https://myanimelist.net/profile/Vince_tn']
+];
 
-export default function About() {
+function About({ id, active }) {
+  const stage = useRef(null);
+  useSand(active, stage, { type: 'portrait', value: '/art/me.webp' });
   return (
-    <section id="about" className="about">
-      <Art id="me" />
+    <Screen id={id} active={active} label="About" className="about">
+      <div className="about-stage" ref={stage} />
       <div className="about-text">
         <h2>About</h2>
-        <p>
-          I&apos;m a full stack developer from the Philippines. I build web apps from the interface to the database, and
-          I run the servers they live on.
-        </p>
-        <p>
-          I studied computer engineering at Cavite State University, so I also work with hardware, automation and
-          machine learning.
-        </p>
-        <p className="also">
-          Films on <Out href="https://letterboxd.com/Vince_tn/">Letterboxd</Out>, books
-          on <Out href="https://www.goodreads.com/user/show/193170110-paul-alcantara">Goodreads</Out>, music
-          on <Out href="https://open.spotify.com/user/21ejj7gjbgpyqvi46nbkjbwdq">Spotify</Out> and anime
-          on <Out href="https://myanimelist.net/profile/Vince_tn">MyAnimeList</Out>.
-        </p>
+        <p>I&apos;m a full stack developer from the Philippines. I build web apps from the interface to the database, and I run the servers they live on.</p>
+        <p>I studied computer engineering at Cavite State University, so I also work with hardware, automation and machine learning.</p>
+        <ul className="places">
+          {places.map(([name, icon, url]) => (
+            <li key={name}>
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                <Icon id={icon} />
+                {name}
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
-    </section>
+    </Screen>
   );
 }
+
+export default memo(About);

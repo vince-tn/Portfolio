@@ -1,60 +1,97 @@
-.hero {
-  position: relative;
-  height: 100svh;
-  min-height: 320px;
-}
-
-.hero-art {
+.hero-stage {
   position: absolute;
-  inset: 0;
-}
-
-.hero-art canvas {
-  inset: 0;
-  width: 100%;
-  height: 118%;
-}
-
-.hero-art .art-frame {
-  position: absolute;
-  top: 5%;
-  right: 9%;
-  width: auto;
-  height: 98%;
+  top: calc(var(--head) + 1dvh);
+  right: calc(var(--edge) + 3vw);
+  bottom: 9dvh;
+  width: 47vw;
 }
 
 .hero-text {
   position: absolute;
+  bottom: var(--foot);
   left: var(--edge);
-  bottom: clamp(24px, 5svh, 56px);
-  font-size: clamp(2.5rem, min(6.4vw, 13svh), 7.5rem);
-  letter-spacing: -0.04em;
-  line-height: 1;
+  width: min(31rem, 44vw);
 }
 
-.hero-text h1 {
-  font-size: inherit;
-  letter-spacing: inherit;
-  line-height: inherit;
+.hero h1 {
+  font-size: clamp(2.5rem, min(5.6vw, 12dvh), 6.4rem);
+  letter-spacing: -0.045em;
+  line-height: 0.95;
 }
 
-.hero-text p {
-  margin-top: 0.3em;
-  font-size: 0.42em;
-  letter-spacing: -0.025em;
+.role {
+  margin-top: 0.45em;
+  font-size: clamp(1.25rem, 1.7vw, 1.9rem);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+[data-size='small'] .hero-stage {
+  scale: 0.66;
+}
+
+[data-size='large'] .hero-stage {
+  scale: 1.16;
+  transform-origin: 50% 0;
+}
+
+[data-art='left'] .hero-stage {
+  right: auto;
+  left: calc(var(--edge) + 3vw);
+}
+
+[data-art='left'] .hero-text {
+  right: calc(var(--edge) + 12px);
+  left: auto;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  [data-art='center'] .hero-stage {
+    right: 24vw;
+    bottom: 24dvh;
+    width: 52vw;
+  }
 }
 
 @media (max-aspect-ratio: 1/1) {
-  .hero-art .art-frame {
-    top: 7%;
-    right: auto;
-    left: 50%;
-    width: min(118vw, 62svh);
-    height: auto;
-    translate: -50% 0;
+  .hero-stage,
+  [data-art] .hero-stage {
+    top: var(--head);
+    right: var(--edge);
+    bottom: auto;
+    left: var(--edge);
+    width: auto;
+    height: calc(100dvh - var(--head) - var(--foot) - 17.5rem);
+    min-height: 180px;
   }
 
-  .hero-text {
-    font-size: clamp(2.4rem, 12.6vw, 6rem);
+  [data-art='left'] .hero-stage {
+    right: 34vw;
+  }
+
+  [data-art='right'] .hero-stage {
+    right: var(--edge);
+  }
+
+  .hero-text,
+  [data-art] .hero-text {
+    right: var(--edge);
+    left: var(--edge);
+    width: auto;
+    max-width: 34rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.3rem, 12.2vw, 5.4rem);
+  }
+
+  .role {
+    margin-top: 0.3em;
+  }
+}
+
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  .hero h1 {
+    font-size: 2.4rem;
   }
 }

@@ -1,20 +1,12 @@
-# Portfolio
+# React + Vite
 
-My portfolio website, live at [paulalcantara.site](https://www.paulalcantara.site).
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-Built with React and Vite, with no animation libraries. The moon is my logo. You can cut it.
+Currently, two official plugins are available:
 
-```
-npm install
-npm run dev
-```
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
 
-| Path | What it holds |
-| --- | --- |
-| `src/data` | Projects, skills and history |
-| `src/lib/moon.js` | The moon and how it gets cut |
-| `src/lib/stage.js` | The scenes that follow the scroll |
-| `src/lib/mail.js` | Sends the contact form |
-| `resume/resume.html` | The résumé. Open it in Chrome and print to PDF, then save over `public/Paul-Alcantara-Resume.pdf` |
+## Expanding the ESLint configuration
 
-The display font is [Avara](https://velvetyne.fr/fonts/avara/) by Velvetyne and the text font is Sansation. Both use the SIL Open Font License.
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.

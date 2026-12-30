@@ -1,69 +1,87 @@
-import { useState } from 'react';
-import { sendMessage } from '../lib/mail';
 import './Footer.css';
+import { useState } from 'react';
+import emailjs from '@emailjs/browser';
 
-const EMAIL = 'paulvincentj.alcantara@gmail.com';
+export default function Footer() {
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    message: ''
+  });
 
-export default function Footer({ onSent }) {
-  const [status, setStatus] = useState('idle');
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
 
-  const handleSubmit = async (e) => {
+  const sendEmail = (e) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    setStatus('sending');
-    try {
-      await sendMessage(Object.fromEntries(new FormData(form)));
-      form.reset();
-      setStatus('sent');
-      onSent();
-    } catch (err) {
-      console.error(err);
-      setStatus('failed');
-    }
+    console.log('Sending email...', formData);
+
+    emailjs.send(
+    import.meta.env.VITE_SERVICE_ID,
+    import.meta.env.VITE_TEMPLATE_ID,
+    formData,
+    import.meta.env.VITE_PUBLIC_KEY
+    )
+
+    .then((res) => {
+      console.log('Email sent:', res);
+      alert('Message sent successfully!');
+      setFormData({ name: '', email: '', message: '' });
+    })
+    .catch((err) => {
+      console.error('Email error:', err);
+      alert('Failed to send message. Try again.');
+    });
   };
 
   return (
-    <footer id="contacts" className="footer" data-scene="contacts">
-      <div className="footer-main">
-        <h2>The end?</h2>
-        <form onSubmit={handleSubmit}>
-          <label>
-            Your name
-            <input type="text" name="name" autoComplete="name" maxLength="100" required />
-          </label>
-          <label>
-            Your email
-            <input type="email" name="email" autoComplete="email" maxLength="200" required />
-          </label>
-          <label className="wide">
-            What do you have in mind?
-            <textarea name="message" rows="3" maxLength="4000" required />
-          </label>
-          <input className="trap" type="text" name="website" tabIndex="-1" autoComplete="off" aria-hidden="true" />
-          <div className="send">
-            <button type="submit" disabled={status === 'sending'}>
-              {status === 'sending' ? 'Sending' : 'Send message'}
-            </button>
-            <p role="status">
-              {status === 'sent' && 'Sent. I’ll reply to your email.'}
-              {status === 'failed' && (
-                <>
-                  That didn&apos;t go through. Write to <a href={`mailto:${EMAIL}`}>{EMAIL}</a> instead.
-                </>
-              )}
-            </p>
-          </div>
+    <footer className="footer" id="contacts">
+      <div className="footer-container">
+
+        <h2 className="footer-title">LET'S GET IN TOUCH</h2>
+
+        <form className="contact-form" onSubmit={sendEmail}>
+          <input
+            type="text"
+            name="name"
+            placeholder="Username"
+            className="input-box"
+            value={formData.name}
+            onChange={handleChange}
+            required
+          />
+          <input
+            type="email"
+            name="email"
+            placeholder="Email"
+            className="input-box"
+            value={formData.email}
+            onChange={handleChange}
+            required
+          />
+          <textarea
+            name="message"
+            placeholder="Message"
+            className="input-box textarea"
+            value={formData.message}
+            onChange={handleChange}
+            required
+          ></textarea>
+          <button type="submit" className="send-btn">Send</button>
         </form>
+
+        <div className="social-icons">
+          <a href="https://github.com/vince-tn"><img src="/icons/github.png" alt="GitHub" /></a>
+          <a href="tel:+639763291859"><img src="/icons/phone.png" alt="Phone" /></a>
+          <a href="mailto:paulvincentj.alcantara@gmail.com"><img src="/icons/email.png" alt="Email" /></a>
+          <a href="https://www.linkedin.com/in/paul-alcantara/"><img src="/icons/linkedin.png" alt="LinkedIn" /></a>
+          <a href="https://www.reddit.com/user/vince_tn/"><img src="/icons/reddit.png" alt="Reddit" /></a>
+        </div>
       </div>
-      <div className="footer-end">
-        <ul>
-          <li><a href={`mailto:${EMAIL}`}>Email</a></li>
-          <li><a href="https://github.com/vince-tn" target="_blank" rel="noopener noreferrer">GitHub</a></li>
-          <li><a href="https://www.linkedin.com/in/paul-alcantara/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
-          <li><a href="https://www.reddit.com/user/vince_tn/" target="_blank" rel="noopener noreferrer">Reddit</a></li>
-          <li><a href="tel:+639763291859">Phone</a></li>
-        </ul>
-        <p>© 2026 Paul Alcantara</p>
+      <div className= "footer-message">
+        <br></br>
+        <p className="finalwords">© 2025 Paul Alcantara</p>
       </div>
     </footer>
   );

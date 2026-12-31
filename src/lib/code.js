@@ -318,6 +318,7 @@ function start() {
   const loose = bodies(small ? 130 : 260);
   let owner = '';
   const star = { x: 0, y: 0, power: 0 };
+  const drift = { at: 0, y: 0, fed: false };
   const hover = { x: 0, y: 0, at: 0, vx: 0, vy: 0, path: 0, inside: false, touch: false, force: 0 };
 
   const scenes = new Map();
@@ -548,7 +549,10 @@ function start() {
     if (!hole) return;
     const edge = hole.top - space.height * 0.8;
     const from = star.handed ? order[order.indexOf(hole) - 1].leave : edge - 1;
-    const goal = scrollY < edge ? clamp((scrollY - from) / Math.max(1, edge - from), 0, 1) : 1 + clamp((scrollY - edge) / (hole.top - edge), 0, 1);
+    let goal = scrollY < edge ? clamp((scrollY - from) / Math.max(1, edge - from), 0, 1) : 1 + clamp((scrollY - edge) / (hole.top - edge), 0, 1);
+    if (goal <= 1.45) drift.fed = false;
+    else if (performance.now() - drift.at > 350) drift.fed = true;
+    if (drift.fed) goal = 2;
     if (t.path < 0 || t.open < 0.98) t.path = goal;
     const most = step * (goal > t.path ? (t.path < 1 ? 1.8 : 0.85) : 2);
     const gap = (goal - t.path) * (1 - Math.exp(-step * 8));
@@ -655,7 +659,7 @@ function start() {
   const fling = (x, y, many = 1) => {
     const scene = order[Math.round(t.at)];
     hover.inside = false;
-    if (!paint || t.dive > 0.05 || scene?.grid?.kind !== 'hole' || Math.abs(t.at - order.indexOf(scene)) > 0.4) return;
+    if (!paint || t.dive > 0.05 || scene?.grid?.kind !== 'hole') return;
     const [dx, dy, unit] = where(scene, x, y);
     if (Math.abs(dx) > 13 || Math.abs(dy) > 7) return;
     hover.inside = true;
@@ -693,13 +697,14 @@ function start() {
       paper,
       view: [TILT + lean[1] * 0.34 - 0.4 * smooth(0.25, 1, way_?.fall || 0), ROLL + lean[0] * 0.2, t.flare],
       pull: [0, 0, 0],
+      tug: [0, 0, 0],
       pose: pose(t.time, ...lean),
       spark: t.spark,
       dive: way_ ? [...way_.core, way_.zoom, way_.fade] : [area[0] / 2, area[1] / 2, 1, 1]
     };
     const doom = hole && dark && !deep && t.sunk > 0 && t.sunk < 1 ? tide(t.sunk, star.handed) : null;
     if (doom) base.pull = [...doom.middle, 1.5 * smooth(0.1, 0.35, t.sunk) * (1 - smooth(0.86, 1, t.sunk))];
-    else if (hole && hover.force > 0.01) base.pull = [...where(hole, hover.x, hover.y).slice(0, 2), hover.force * 1.5 * (1 - smooth(0, 0.08, deep))];
+    if (hole && hover.force > 0.01) base.tug = [...where(hole, hover.x, hover.y).slice(0, 2), hover.force * 1.5 * (1 - smooth(0, 0.08, deep))];
     const set = pair();
     const way = change || !set ? 0 : WAYS.indexOf(set.b.spec().enter || 'flow');
     const rush = way_ ? smooth(0.2, 0.5, deep) * (1 - smooth(0.82, 0.99, deep)) : 0;
@@ -753,7 +758,7 @@ function start() {
       if (way_ ? way_.fade > 0.01 || way_.hall > 0.004 : !away(set.a, moveA)) form(set.a, set.a, { turn: 0, way: 0 });
       if (!away(set.b, moveB)) form(set.b, set.b, { turn: 0, way: 0, boxA: boxB, moveA: moveB, lightA: lightB, hall: [0, 0, 0], suck: [0, 0], dive: [0, 0, 1, 1] });
     } else if (!way_ || way_.fade > 0.01 || way_.hall > 0.004) form(set.a, set.b, { turn: set.turn, shown: 1 - 0.72 * hushed(set) });
-    const flat = { ...base, dive: [area[0] / 2, area[1] / 2, 1, 1], pull: [0, 0, 0] };
+    const flat = { ...base, dive: [area[0] / 2, area[1] / 2, 1, 1], pull: [0, 0, 0], tug: [0, 0, 0] };
     const host = loose.live && order.find((scene) => scene.id === owner);
     const sunk = host && host === flight?.scene ? 1 - deep * 10 : 1;
     if (host && sunk > 0) dust.draw({ ...(sunk < 1 ? base : flat), moveA: [0, offset(host)], shown: sunk }, motes.load(loose));
@@ -1176,7 +1181,16 @@ function start() {
     clearTimeout(wait);
     wait = setTimeout(review, 140);
   });
-  addEventListener('scroll', () => stay(75, 0.3), { passive: true });
+  addEventListener(
+    'scroll',
+    () => {
+      if (scrollY < drift.y) drift.fed = false;
+      drift.y = scrollY;
+      drift.at = performance.now();
+      stay(75, 0.3);
+    },
+    { passive: true }
+  );
   const feel = (x, y, at, touch) => {
     const gap = clamp(at - hover.at, 8, 120) / 1000;
     const fresh = at - hover.at > 200;

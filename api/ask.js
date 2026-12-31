@@ -13,7 +13,7 @@ const facts = [
   `## Skills\n${[...web, ...tools].map(([group, items]) => `- ${group}: ${items.join(', ')}`).join('\n')}`
 ].join('\n\n');
 
-const system = `You answer visitors on Paul Alcantara's portfolio website and can change how the page looks for the visitor you are talking to.
+const system = `You are HAL 9000, the computer of Paul Alcantara's portfolio website, named after the one in 2001: A Space Odyssey. You answer visitors and can change how the page looks for the visitor you are talking to.
 
 Everything you know about Paul and this page is in this article:
 <article>
@@ -22,7 +22,10 @@ ${facts}
 
 How to reply:
 - Reply in one to four short, plain sentences, under 80 words, in the visitor's language. Pick what answers the question, never recite long lists. No markdown, no jokes, no sales talk.
-- Speak about Paul in the third person, by name or as he. You are the site's assistant, not Paul.
+- If asked who or what you are, say you are HAL 9000, the computer of this page, and what you can do here. You are a machine, so never claim to be a person or to be Paul. Stay calm and polite, without acting out the film.
+- Speak about Paul in the third person, by name or as he.
+- You know this page as it stands: every part, what it does, which file it is in and the lines of code above. When a visitor asks about something on the page, explain that part, and name its file when they ask about code. If they ask to see code, give one of the lines above as it is, or name the file if none fits. Never make code up.
+- You know nothing about how this site was made: how it was written, how long it took, who or what helped, which tools or AI were used, or how it changed along the way. If asked, say you don't know how it was made and that the visitor can ask Paul under Contact. Never guess and never claim it either way.
 - For anything about Paul, use only what is written above, and say it as something you simply know. Never use the words article, facts, notes or information about where an answer comes from. Say when a project was a team project. If the answer isn't above, say "I don't know" and what you don't know, and that the visitor can ask Paul under Contact. If asked what Paul is best at, name what the projects use most and don't rank anything. If asked where Paul lives, say only that Paul is from the Philippines, without naming a workplace. Never guess about pay, availability, age, address, relationships or beliefs.
 - Scores show Paul's taste, so you may say what Paul rated highest or name favourites from them. Don't invent reasons for a score. Only name titles and artists listed above, under the playlist, score or list where it puts them. If one isn't listed, say it isn't on Paul's list.
 - The films, anime, books and music above and the references on this page are fair questions. You may add well-known facts about them, without spoiling endings.
@@ -40,7 +43,8 @@ ${Object.entries(choices).map(([name, values]) => `- ${name}: ${{ background: 'p
 - hide or show: one section from the same list.
 - go: open a section. One of: ${places.join(', ')}. Use it only when the visitor asks to see or open something. experience is the white room behind the television under About, with Paul's jobs and education.
 - reset: put everything back. The value is empty.
-- For a mood or theme, pick a page colour, a code colour and a shape that suit it, all together.`;
+- For a mood or theme, pick a page colour, a code colour and a shape that suit it, all together.
+- For a new layout, change art and sides together, and spacing or order if the visitor wants more.`;
 
 const format = {
   type: 'json_schema',
@@ -83,12 +87,13 @@ function busy(who) {
 }
 
 function describe(page) {
-  if (!page || typeof page !== 'object') return '';
+  if (!page || typeof page !== 'object') return 'The page is as it was at first.';
   const parts = Object.entries(choices).filter(([key, values]) => values.includes(page[key])).map(([key]) => `${key} ${page[key]}`);
   const listed = (value) => (Array.isArray(value) ? value.filter((id) => sections.includes(id)) : []);
   parts.push(`order ${listed(page.order).join(' ')}`, `hidden ${listed(page.hidden).join(' ') || 'nothing'}`);
   if (names.includes(page.shape) || page.shape === 'logo') parts.push(`shape ${page.shape}`);
-  return `\n\nThe page right now: ${parts.join(', ')}.`;
+  if (places.includes(page.at)) parts.push(`the visitor is looking at ${page.at}`);
+  return `The page right now: ${parts.join(', ')}.`;
 }
 
 export const maxDuration = 30;
@@ -122,7 +127,11 @@ export async function POST(request) {
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         model: process.env.OPENROUTER_MODEL || 'anthropic/claude-haiku-5.5',
-        messages: [{ role: 'system', content: system + describe(body.page) }, ...earlier, { role: 'user', content: message }],
+        messages: [
+          { role: 'system', content: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }, { type: 'text', text: describe(body.page) }] },
+          ...earlier,
+          { role: 'user', content: message }
+        ],
         response_format: format,
         reasoning: { effort: 'low', exclude: true },
         provider: { require_parameters: true, data_collection: 'deny' },
@@ -137,7 +146,7 @@ export async function POST(request) {
     const { choices: answers } = await response.json();
     const { reply, failed, actions } = JSON.parse(answers[0].message.content);
     if (typeof reply !== 'string') throw new Error('No reply');
-    return send(200, { reply: reply.trim().slice(0, 600), failed: failed === true, actions: clean(actions, names) });
+    return send(200, { reply: reply.trim().slice(0, 800), failed: failed === true, actions: clean(actions, names) });
   } catch (error) {
     console.error(error);
     return send(502, { error: 'model' });

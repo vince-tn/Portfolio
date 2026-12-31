@@ -112,7 +112,7 @@ export default function App() {
       {!ready && <Loader onDone={() => setReady(true)} />}
       <div className={`page${ready ? ' is-ready' : ''}`} inert={!ready}>
         <Header sections={sections.map((id) => [id, labels[id]])} current={current} go={travel} lit={inside} dock={dock} docked={docked} />
-        {createPortal(<Ask open={named} docked={docked} settings={settings} shape={shape} act={act} />, host)}
+        {createPortal(<Ask open={named} docked={docked} settings={settings} shape={shape} at={inside ? 'experience' : current} act={act} />, host)}
         <main className="deck" ref={deck}>
           {ids.map((id, at) => {
             if (id === 'top') return <Hero key={id} id={id} ready={ready} shape={shape} home={home} onNamed={greet} />;

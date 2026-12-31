@@ -28,6 +28,12 @@ export const choices = {
 
 export const places = ['top', ...sections, 'experience'];
 
+export const layouts = [
+  { art: 'left', sides: 'swapped' },
+  { art: 'center', sides: 'normal' },
+  { art: 'right', sides: 'normal' }
+];
+
 const list = (value) => [...new Set(String(value).toLowerCase().split(/[\s,]+/))].filter((id) => sections.includes(id));
 
 export function check(action, names) {

@@ -23,7 +23,7 @@ float lit(vec3 n, float base, vec3 light) {
 `;
 
 const HOLE = `
-uniform vec3 view, pull;
+uniform vec3 view, pull, tug;
 float grain(vec2 p) {
   vec2 i = floor(p), f = p - i;
   f *= f * (3. - 2. * f);
@@ -50,7 +50,8 @@ float disc(float u, float phi, vec2 e, float b, vec2 lean) {
 vec4 hole(vec4 box, vec2 at, float ink) {
   vec2 q = (at - box.xy - box.zw * .5) * ${ACROSS}. / box.z * vec2(1., -1.);
   vec2 d = q - pull.xy;
-  q -= d * pull.z / (dot(d, d) + .3);
+  vec2 g = q - tug.xy;
+  q -= d * pull.z / (dot(d, d) + .3) + g * tug.z / (dot(g, g) + .3);
   q = mat2(cos(view.y), -sin(view.y), sin(view.y), cos(view.y)) * q;
   float b = max(length(q), .02);
   vec2 e = q / b;

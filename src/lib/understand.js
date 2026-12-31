@@ -1,4 +1,4 @@
-import { choices, clean, places, sections, sorry } from '../data/controls';
+import { choices, clean, layouts, places, sections, sorry } from '../data/controls';
 import { shapes } from '../data/shapes';
 
 export const names = [...Object.keys(shapes), 'paul'];
@@ -22,13 +22,21 @@ const title = { work: 'Work', about: 'About', skills: 'Skills', contact: 'Contac
 const place = (text) =>
   ({ work: 'work', projects: 'work', project: 'work', about: 'about', 'about me': 'about', skills: 'skills', skill: 'skills', stack: 'skills', experience: 'experience', education: 'experience', jobs: 'experience', career: 'experience', contact: 'contact', 'contact me': 'contact', top: 'top', home: 'top', start: 'top', beginning: 'top' })[text];
 
-const paint = (text) => ({ grey: 'white', gray: 'white', purple: 'lavender', default: 'space', original: 'space', sand: 'beige', cream: 'beige', black: 'space', dark: 'space', night: 'space', light: 'white' })[text] || text;
+const paint = (text) => ({ grey: 'white', gray: 'white', purple: 'lavender', default: 'space', original: 'space', sand: 'beige', cream: 'beige', black: 'space', dark: 'space', night: 'space', light: 'white', bright: 'white' })[text] || text;
 const dye = (text) => ({ green: 'matrix', default: 'blue', original: 'blue', yellow: 'gold', golden: 'gold', orange: 'gold', violet: 'purple', grey: 'white', gray: 'white' })[text] || text;
 
-const him = '(paul( vincent)?( alcantara)?|vincent|him|you|yourself|this guy|the owner)';
+const him = '(paul( vincent)?( alcantara)?|vincent|him|this guy|the owner)';
+const hal = 'hal( ?9000)?';
+const here = '(this|it|(this |the |his |your |pauls )?(web ?site|site|web ?page|page|portfolio)( here)?)';
+const made = '(made|built|created|coded|programmed|developed|designed|written|generated|vibe ?coded)';
+const make = '(make|build|create|code|program|develop|design|write|generate|vibe ?code)';
+const maker = '(paul( vincent)?( alcantara)?|vincent|he)';
+const helper = '(ai|an ai|claude|chatgpt|gpt|copilot|cursor|gemini|a robot)';
 const spots = { skills: 'skills', about: 'about', 'about me': 'about', work: 'work', projects: 'work', portfolio: 'work', contact: 'contact', experience: 'experience' };
 const secrets = [
-  [new RegExp(`^(${him}|(so )?who(s| is| are| r)? ${him}|who(s| is) (this|he)( guy)?|who (made|built|created|owns) this( (site|website|page|portfolio))?|((can|could) you )?(please )?(tell me |what do you know |know )?(more |something |a bit |a little )?about ${him}( please)?|introduce ${him}|(show|draw|see)( me)? (${him}|(pauls|his|your) (face|picture|photo|portrait))|what does ${him} look like|what do you look like)$`), 'Paul Alcantara is a full stack developer from the Philippines who builds web apps from the interface to the database, and runs the servers they live on.', [{ do: 'shape', value: 'paul' }]],
+  [new RegExp(`^(${him}|(so )?who(s| is| are| r)? ${him}|who(s| is) (this|he)( guy)?|who (made|built|created|owns) this( (site|website|page|portfolio))?|((can|could) you )?(please )?(tell me |what do you know |know )?(more |something |a bit |a little )?about ${him}( please)?|introduce ${him}|(show|draw|see)( me)? (${him}|(pauls|his|your) (face|picture|photo|portrait))|what does ${him} look like)$`), 'Paul Alcantara is a full stack developer from the Philippines who builds web apps from the interface to the database, and runs the servers they live on.', [{ do: 'shape', value: 'paul' }]],
+  [new RegExp(`^(((hey|hi|hello|ok|okay) )?${hal}|((so )?(who|what)( exactly)? (are|r) (you|u)|who(s| is) ${hal}|(are|r) (you|u) ${hal}|(you are|youre|is this) ${hal})( then)?|(whats|what is|tell me|say) your name|introduce yourself|(tell me |what do you know |know )?(more |something |a bit |a little )?about (you|yourself)|what do you look like)$`), 'I’m HAL 9000, the red eye beside this prompt. My name comes from 2001: A Space Odyssey. I know Paul, his work and every part of this site, and I can change how the page looks. Ask me anything about them.', []],
+  [new RegExp(`^(how (was|is|did|do|does) (${maker} |you |they )?(${make} )?${here}( (get )?${made})?|(did|does|has|have) (${helper}|${maker}|you) (use |used )?(${helper} )?(to )?(help )?(${maker} )?(to )?(${make}|${made}|help with|help) ${here}( (with|using|by|from) (${helper}|hand|himself|scratch))?|(was|is) ${here} (fully |all |just )?((ai|hand|human|vibe) ?)?(${made})( (by|with|using) (${helper}|hand|himself|a human))?|(was|is) (${helper}) used( (to ${make}|for|in|on|here) ?${here}?)?|(did|does) (${maker}|you) use ${helper}( (for|on|in|to ${make}) ${here})?|(what|which) (ai|tools?|ai tools?) (was|were|did ${maker}) (used|use)( (for|on|in|to ${make}) ${here})?)$`), `${sorry}\nI don’t know how this site was made. You can ask Paul under Contact.`, []],
   [/^(wake up( neo)?|(the )?matrix( has (you|me))?)$/, '', [{ do: 'go', value: 'about' }]],
   [/^(take|bring|fly|get) me to (the )?contacts?( (page|section|form))?$/, '', [{ do: 'go', value: 'contact' }]],
   [/^(follow )?(the )?white rabbit$/, '', [{ do: 'shape', value: 'rabbit' }]],
@@ -38,7 +46,7 @@ const secrets = [
   [/^((show|open|see|view|download|get)( me)? )?(the |your |his |pauls )?(resume|résumé|cv)$/, 'The résumé is in the menu at the top.', []]
 ];
 
-export function understand(raw) {
+export function understand(raw, settings) {
   const plain = raw
     .toLowerCase()
     .replace(/[.!,"“”]+/g, ' ')
@@ -69,7 +77,11 @@ export function understand(raw) {
   if (/\b(dark|night)( ?mode| theme)?$/.test(plain) && plain.split(' ').length <= 6) {
     return done('The page is dark.', { do: 'background', value: 'space' });
   }
-  if (/\b(light|day) ?(mode|theme)$/.test(plain)) return done('The page is light.', { do: 'background', value: 'white' });
+  if (/^(?:change|switch|rearrange|shuffle|mix up|redo|new|another|different)(?: up)?(?: (?:the|this|your|my|his|a))?(?: (?:web ?site|site|web ?page|page|portfolio)(?:['’]?s)?)?(?: layout| arrangement)(?: here)?$/.test(plain)) {
+    const next = layouts[(layouts.findIndex(({ art }) => art === settings?.art) + 1) % layouts.length];
+    return done(next.art === 'right' ? 'The first layout is back.' : 'The layout is changed. Type it again for another one, or “reset” to go back.', ...Object.entries(next).map(([kind, value]) => ({ do: kind, value })));
+  }
+  if (/\b(light|day|bright) ?(mode|theme)(?: here)?$/.test(plain)) return done('The page is light.', { do: 'background', value: 'white' });
   if ((m = plain.match(/^(?:make|turn|change|set|paint)?\s*(?:the |your )?(?:background|page|site|website|paper)(?: colou?r)?(?: to be| to| into)? (\w+)$/)) || (m = plain.match(/^(\w+) (?:background|page)$/))) {
     const value = paint(m[1]);
     if (choices.background.includes(value)) return done(value === 'space' ? 'The page is dark.' : `The background is ${value}.`, { do: 'background', value });

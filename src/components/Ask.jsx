@@ -8,7 +8,7 @@ const load = () => import('../lib/understand');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const NAME = 'Paul Alcantara';
 const HINT = 'Ask or type a change';
-const lines = ['Wake up, Neo', 'Ask what Paul built', 'Type “Paul”', 'Follow the white rabbit', 'Take Me to Contact', 'Type “draw a rocket”', 'The Matrix has you', 'Type “make it gold”', 'Type “show his work”'];
+const lines = ['Wake up, Neo', ['Type “bright mode” here', 'Type “bright mode”'], 'Ask what Paul built', ['Type “change website layout”', 'Type “change layout”'], ['Follow the white rabbit', 'The white rabbit'], 'Type “Paul”', 'Take Me to Contact', 'Type “draw a rocket”', 'Ask “who are you?”', 'Type “make it gold”', 'Type “write hello”', 'Type “bigger text”', 'Type “show his work”'];
 const silent = { said: '', reply: '', written: false };
 const refuse = (reason) => `${sorry}\n${reason}`;
 const problems = {
@@ -17,7 +17,7 @@ const problems = {
   lost: 'That didn’t go through. Check your connection and try again.'
 };
 
-async function answer(message, history, settings, shape) {
+async function answer(message, history, settings, shape, at) {
   const { background, colour, art, size, text, spacing, sides, order, hidden } = settings;
   const response = await fetch('/api/ask', {
     method: 'POST',
@@ -25,7 +25,7 @@ async function answer(message, history, settings, shape) {
     body: JSON.stringify({
       message,
       history,
-      page: { background, colour, art, size, text, spacing, sides, order, hidden, shape: shape.type === 'path' ? 'a drawing' : shape.type === 'logo' ? 'logo' : shape.value }
+      page: { at, background, colour, art, size, text, spacing, sides, order, hidden, shape: shape.type === 'path' ? 'a drawing' : shape.type === 'logo' ? 'logo' : shape.value }
     }),
     signal: AbortSignal.timeout(25000)
   });
@@ -53,9 +53,20 @@ function useIdle(play, docked) {
     let turn = docked ? 0 : 1;
     let at = 0;
     let back = false;
+    let words = NAME;
+    const choose = () => {
+      put('0', false);
+      const most = Math.floor(line.current.clientWidth / (text.current.getBoundingClientRect().width || 10)) - 1;
+      for (let i = 0; i < lines.length; i++) {
+        const next = [lines[((turn - 1) / 2) % lines.length]].flat().find((option) => option.length <= most);
+        if (next) return next;
+        turn += 2;
+      }
+      return HINT;
+    };
     const step = () => {
       const name = turn % 2 === 0;
-      const words = name ? NAME : lines[((turn - 1) / 2) % lines.length];
+      if (at === 0) words = name ? NAME : choose();
       at += back ? -1 : 1;
       put(words.slice(0, at), name);
       let next = back ? 26 : 58 + Math.random() * 46;
@@ -76,7 +87,7 @@ function useIdle(play, docked) {
   return [text, line];
 }
 
-export default function Ask({ open, docked, settings, shape, act }) {
+export default function Ask({ open, docked, settings, shape, at, act }) {
   const [talk, setTalk] = useState(silent);
   const [busy, setBusy] = useState(false);
   const [value, setValue] = useState('');
@@ -141,14 +152,14 @@ export default function Ask({ open, docked, settings, shape, act }) {
     setTalk({ said: message, reply: '', written: false });
     try {
       const { understand, guess, names } = await load();
-      const quick = understand(message);
+      const quick = understand(message, settings);
       if (quick) {
         finish(message, quick);
         return;
       }
       code().stir(true);
       try {
-        const result = await answer(message, history.current, settings, shape);
+        const result = await answer(message, history.current, settings, shape, at);
         finish(message, { reply: result.failed ? refuse(result.reply) : String(result.reply || ''), actions: clean(result.actions, names) }, { written: true });
       } catch (error) {
         const other = error.status === 429 ? null : guess(message);

@@ -140,7 +140,7 @@ function About({ id, active, near, inside, onInside, lit, colour, led }) {
           <label htmlFor="prompt">
             <img src="/art/hal.webp" alt="" />
             <img src="/art/hal-glow.webp" alt="" />
-            HAL 9000
+            HAL
           </label>{' '}
           about me
         </p>

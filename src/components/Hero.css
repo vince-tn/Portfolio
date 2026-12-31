@@ -93,7 +93,7 @@
 }
 
 [data-art='left'] .hero-side {
-  --size: min(58vw, var(--room) * 1.55);
+  --size: min(50vw, var(--room) * 1.22);
   left: calc(93vw - var(--size) * 0.81);
 }
 
@@ -136,12 +136,28 @@
     height: min(46vw, 27svh);
   }
 
+  [data-sides='swapped'] .hero-side {
+    right: calc(var(--edge) * 0.4);
+    left: auto;
+  }
+
   .hero-text,
   [data-art] .hero .hero-text {
     right: var(--edge);
     left: var(--edge);
     width: auto;
     max-width: 38rem;
+  }
+
+  [data-art='center'] .hero .hero-text {
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  [data-art='center'] .hero-ask {
+    width: min(100%, 17em);
+    margin-inline: auto;
+    text-align: left;
   }
 
   .name {

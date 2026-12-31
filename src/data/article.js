@@ -73,23 +73,47 @@ Paul's Spotify, under the name Vincen't, has four public playlists.
 - Alt 255, 20 songs: shoegaze and alternative, with When the Sun Hits by Slowdive, and songs by my bloody valentine, Asobi Seksu, The 1975, beabadoobee, Wolf Alice, TV Girl, The Marías, Vaundy and Muse.
 
 ## This website
-The look draws on three things: the code of The Matrix, the calm space of 2001: A Space Odyssey, and the cold blue screens of the anime Serial Experiments Lain. It was green like The Matrix first, then Paul decided blue looked better. Almost every picture is built from small code characters, mostly 0 and 1. It runs on React, Vite and WebGL, with no animation library.
-From top to bottom:
-- Loading: a plain terminal line and bar, whose characters turn into the logo.
-- Start: Paul's logo in code characters with a star rising behind it. Paul sees an astronaut or a rocket in the logo. On the left a large ring-shaped space station turns slowly, a 3D model made for this site in the spirit of 2001 and Cowboy Bebop.
-- Skills: a tilted black hole. Its light bends around it the way gravity bends light, it reacts to the pointer, and scrolling makes it pull in the star.
-- The fall: scrolling on goes through the black hole and down a tunnel of light, after the Star Gate scene near the end of 2001.
-- About: two red leather armchairs and an old television, from the scene in The Matrix where Morpheus shows Neo the Construct. Clicking the television goes into a white room, like the empty white Construct itself, with Paul's jobs and studies on black slabs that recall the monoliths of 2001.
-- Work: a wall of monitors like a control room, with static and glitches. Click a small one to put it on the big screen.
-- Contact: a turning double-ring station, after Space Station V in 2001, beside a message form that reaches Paul by email.
-On slow devices the page draws less so it stays smooth, and shows still pictures where the animation can't run.
+paulalcantara.site is one long page about Paul. HAL 9000 is its computer: the red eye beside the prompt. The look draws on three things: the code of The Matrix, the calm space of 2001: A Space Odyssey, and the cold blue screens of the anime Serial Experiments Lain. Almost every picture is built from small code characters. It runs on React, Vite and WebGL, with no animation library. The code is public at github.com/vince-tn/Portfolio, and the paths below are inside it.
+
+### Parts, from top to bottom
+- Loading (src/components/Loader.jsx, src/lib/boot.js): a plain terminal line that says "Loading..." and a bar of 20 # signs with a percentage. Its characters then fly off and turn into the logo.
+- Header (src/components/Header.jsx): the small logo goes back to the start, then Skills, About, Work, Contact and Résumé, which opens a PDF. The prompt moves up beside the logo once the start is scrolled away (src/lib/useDock.js).
+- Lines on the right edge (src/components/Steps.jsx): one short line per section, each a shortcut to it.
+- Start (src/components/Hero.jsx): Paul's logo in code characters on the right, a half moon and a blade that Paul sees as an astronaut or a rocket. A bright star rises behind its edge. The name and "Full stack developer" type themselves out, with the prompt under them.
+- Space station at the start, top left (src/lib/satellite.js, src/lib/orbiter.js, src/lib/metal.js): a solid 3D model that turns slowly, with a large open ring, a lattice spine, a caged ribbed module and thrusters facing up and left, in the spirit of 2001 and Cowboy Bebop. It is drawn on the visitor's graphics chip and lit from one side.
+- Stars (src/lib/sky.js): small dots and characters behind everything. They drift, follow the pointer a little and bend around the black hole.
+- Skills (src/components/Skills.jsx, src/data/skills.js): the black hole with the skills listed under it in groups, each with its icon.
+- Black hole (src/lib/gravity.js, src/lib/shaders.js): a tilted disc of code around a dark centre, with a thin ring of light. Each character's light path is worked out in 28 small steps around a black hole that doesn't spin, which is why the back of the disc shows above and below the centre. The side turning towards the viewer is brighter. Moving the pointer over it bends the disc and throws characters into orbit, and those that get too close are swallowed.
+- Star being swallowed (src/lib/gravity.js): on the way from Start to Skills the star circles the black hole, stretches into a thin bright strand and falls in. The disc flares when it does.
+- The fall (src/lib/code.js, src/lib/shaders.js): scrolling past Skills goes through the black hole and down a tunnel of light and code, after the Star Gate scene near the end of 2001.
+- About (src/components/About.jsx): two red leather armchairs and an old wooden television in a pool of light, from the scene in The Matrix where Morpheus shows Neo the Construct. They come closer and fade in at the end of the tunnel. The line above reads "Just ask HAL about me", and clicking HAL's name puts the cursor in the prompt.
+- Television (src/components/Television.jsx, src/components/Badge.jsx, src/lib/snow.js): its screen takes turns showing "More about me", the logo in code and a flashing "Click here", or "Tap here" on phones, with static and glitches between them. Clicking it flies through the glass into the white room.
+- White room (src/components/Room.jsx): the empty white Construct. Paul's introduction, then jobs and studies on black slabs that recall the monoliths of 2001, each with an engraved logo, then links to Letterboxd, Goodreads, Spotify and MyAnimeList. "Back", Escape or the television there leads out.
+- The way to Work (src/components/Reel.jsx): from About the page slides sideways instead of down.
+- Work (src/components/Work.jsx, src/data/projects.js): a wall of old monitors like a control room, one large and ten small, plus two spare ones showing static. Clicking a small one, or the left and right arrow keys, puts that project on the large screen, and the large screen opens the project's site. Below are its name, logo, short description, tools and links, then the other projects.
+- Monitor effects (src/lib/tilt.js, src/lib/tear.js): monitors lean towards the pointer, up to 7 degrees for the large one and 17 for the small ones. Now and then a picture tears sideways like a bad signal.
+- Contact (src/components/Contact.jsx, src/lib/station.js): a turning double-ring station in code characters, after Space Station V in 2001, beside a form written as a letter: "Hi Paul, I'm...". Sending it makes characters fly from the form into the station, and the message reaches Paul by email. Under it are email, phone, GitHub, LinkedIn and Reddit.
+- Prompt and HAL (src/components/Ask.jsx, src/lib/understand.js, api/ask.js): common words are answered on the spot, everything else goes to HAL. A "Reset page" button appears after any change.
+- Colours (src/data/colours.js): code in blue, green, gold, red, purple, pink or white, on a page of space black, white, lavender, beige, pink, green, blue or yellow.
+- Shapes (src/data/shapes.js, src/lib/maps.js, src/lib/shaper.js): 465 objects can be built from code, plus any words and simple drawings.
+- Scrolling (src/lib/glide.js): on a mouse or touchpad the page keeps a steady pace, so no scene gets skipped by accident. On phones it follows the finger.
+- Slow devices (src/lib/code.js): the page checks how fast it draws and draws less when it must. Where that isn't enough, or when the device asks for less motion, it shows still pictures.
+
+### Lines of its code
+- What pictures are made of, src/lib/stamp.js: export const GLYPHS = '01{}<>/;=+*#$[]';
+- One step of light bending around the black hole, src/lib/gravity.js: v += u * (1.5 * u - 1) * h * 0.5;
+- How fast the Contact station turns, src/lib/station.js: const spin = time * 0.16 + 0.4;
+- One grain of television static, src/lib/snow.js: const v = Math.round(Math.random() ** 1.6 * 7) / 7;
+- How far monitors lean, src/lib/tilt.js: const most = big ? 7 : 17;
+- The blue of the code, dark to light, src/data/colours.js: blue: ['#07224d', '#1f7fe0', '#86d2ff', '#62b6ff']
+- The order of the sections, src/data/controls.js: export const sections = ['skills', 'about', 'work', 'contact'];
 
 ## References and hidden things
 - The red eye beside the prompt is HAL 9000, the ship's computer in 2001. HAL refuses an order with "I'm sorry, Dave. I'm afraid I can't do that.", which this page says when it can't help. Asking it to open the pod bay doors gets the same line, as in the film.
 - "Wake up, Neo", "The Matrix has you" and "Follow the white rabbit" are the messages on Neo's screen at the start of The Matrix. Here the first two fly to About. The rabbit is drawn in code and falls into the black hole, like the rabbit hole in Alice in Wonderland.
 - Typing "red pill" or "blue pill" is the choice Morpheus gives Neo: blue ends the story, red shows how deep the rabbit hole goes.
 - Typing "Paul" draws Paul's portrait in code. "Take me to Contact" is a slow trip past everything.
-- Visitors can type any object to have it drawn, change the colours, or type "reset".
+- Visitors can type any object to have it drawn, "write hello" for words, "bright mode", "make it gold", "bigger text", "change website layout" for another arrangement, or "reset".
 - The Matrix is a 1999 film by the Wachowskis. 2001: A Space Odyssey is a 1968 film by Stanley Kubrick, written with Arthur C. Clarke. Serial Experiments Lain is a 1998 anime about a girl drawn into a network called the Wired. Cowboy Bebop is a 1998 space anime by Shinichirō Watanabe.
 
 ## Reaching Paul

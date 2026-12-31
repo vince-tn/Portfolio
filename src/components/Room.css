@@ -41,7 +41,7 @@
 }
 
 .room h2 {
-  font: 500 clamp(1.6rem, min(2.7vw, var(--v) * 5), 3rem) / 1.14 'Host Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  font: 400 clamp(1.6rem, min(2.7vw, var(--v) * 5), 3rem) / 1.14 var(--type);
   letter-spacing: -0.03em;
   text-wrap: balance;
 }

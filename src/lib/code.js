@@ -550,7 +550,7 @@ function start() {
     const edge = hole.top - space.height * 0.8;
     const from = star.handed ? order[order.indexOf(hole) - 1].leave : edge - 1;
     let goal = scrollY < edge ? clamp((scrollY - from) / Math.max(1, edge - from), 0, 1) : 1 + clamp((scrollY - edge) / (hole.top - edge), 0, 1);
-    if (goal <= 1.45) drift.fed = false;
+    if (goal <= (star.handed ? 1.45 : 1)) drift.fed = false;
     else if (performance.now() - drift.at > 350) drift.fed = true;
     if (drift.fed) goal = 2;
     if (t.path < 0 || t.open < 0.98) t.path = goal;

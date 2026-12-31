@@ -53,11 +53,9 @@
 }
 
 .skills dt {
-  margin-bottom: 0.55em;
+  margin-bottom: 0.45em;
   color: var(--accent);
-  font: 400 0.9em / 1.4 var(--mono);
-  font-stretch: 80%;
-  letter-spacing: -0.02em;
+  font: 400 1.08em / 1.2 var(--type);
   white-space: nowrap;
 }
 

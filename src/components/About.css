@@ -37,15 +37,15 @@
   right: var(--edge);
   bottom: min(100cqh - 1.3em, 50cqh - var(--drop) + var(--set) / var(--shape) * (0.5 - var(--case)) + var(--air));
   left: var(--edge);
-  font: 500 clamp(1.25rem, 0.9vw + 1rem, 2.125rem) / 1.3 var(--mono);
-  font-stretch: 80%;
+  font: 400 clamp(1.4rem, 1vw + 1.1rem, 2.4rem) / 1.3 var(--type);
   text-wrap: balance;
 }
 
 .about-lead label {
   position: relative;
   display: inline-block;
-  padding-left: 1.86em;
+  margin-left: 0.12em;
+  padding-left: 1.78em;
   white-space: nowrap;
   cursor: pointer;
 }

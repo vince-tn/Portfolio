@@ -30,8 +30,7 @@
   justify-items: start;
   gap: 1.05em;
   margin-top: 1.7em;
-  font: 400 clamp(1.125rem, min(1.72vw, 3.2svh), 2rem) / 1.5 var(--mono);
-  font-stretch: 80%;
+  font: 400 clamp(1.125rem, min(1.72vw, 3.2svh), 2rem) / 1.5 var(--type);
   letter-spacing: -0.03em;
 }
 
@@ -122,8 +121,8 @@
   padding: 0.7em 1.3em;
   background: var(--accent);
   color: var(--paper);
-  font-size: max(1rem, 0.72em);
-  font-weight: 600;
+  font-size: max(1rem, 0.76em);
+  font-weight: 400;
   letter-spacing: -0.02em;
 }
 

@@ -73,7 +73,7 @@ Paul's Spotify, under the name Vincen't, has four public playlists.
 - Alt 255, 20 songs: shoegaze and alternative, with When the Sun Hits by Slowdive, and songs by my bloody valentine, Asobi Seksu, The 1975, beabadoobee, Wolf Alice, TV Girl, The Marías, Vaundy and Muse.
 
 ## This website
-paulalcantara.site is one long page about Paul. HAL 9000 is its computer: the red eye beside the prompt. The look draws on three things: the code of The Matrix, the calm space of 2001: A Space Odyssey, and the cold blue screens of the anime Serial Experiments Lain. Almost every picture is built from small code characters. It runs on React, Vite and WebGL, with no animation library. The code is public at github.com/vince-tn/Portfolio, and the paths below are inside it.
+paulalcantara.site is one long page about Paul. HAL 9000 is its computer: the red eye beside the prompt. The look draws on three things: the code of The Matrix, the calm space of 2001: A Space Odyssey, and the cold blue screens of the anime Serial Experiments Lain. Almost every picture is built from small code characters. Headings use Special Elite, a worn typewriter lettering like the one in the lain logo, and the line under Paul's name uses Tulpen One, thin and spaced out like the words "serial experiments" above it. It runs on React, Vite and WebGL, with no animation library. The code is public at github.com/vince-tn/Portfolio, and the paths below are inside it.
 
 ### Parts, from top to bottom
 - Loading (src/components/Loader.jsx, src/lib/boot.js): a plain terminal line that says "Loading..." and a bar of 20 # signs with a percentage. Its characters then fly off and turn into the logo.

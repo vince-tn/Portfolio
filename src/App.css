@@ -13,6 +13,18 @@
   font-display: block;
 }
 
+@font-face {
+  font-family: 'Special Elite';
+  src: url('/fonts/special-elite.woff2') format('woff2');
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Tulpen One';
+  src: url('/fonts/tulpen-one.woff2') format('woff2');
+  font-display: block;
+}
+
 @property --paper {
   syntax: '<color>';
   inherits: true;
@@ -33,6 +45,8 @@
   --accent: #62b6ff;
   --glow: #62b6ff;
   --mono: 'Martian Mono', 'Cascadia Mono', Consolas, monospace;
+  --type: 'Special Elite', 'Courier New', monospace;
+  --slim: 'Tulpen One', 'Arial Narrow', sans-serif;
   --air: 1;
   --edge: calc(clamp(20px, 4vw, 72px) * var(--air));
   --head: 4.5rem;
@@ -163,10 +177,10 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--mono);
-  font-weight: 500;
-  font-stretch: 85%;
-  letter-spacing: -0.045em;
+  font-family: var(--type);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: -0.02em;
   line-height: 1.08;
   text-wrap: balance;
 }

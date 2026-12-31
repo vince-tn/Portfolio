@@ -28,7 +28,7 @@ export default function Loader({ onDone }) {
     let pace = calm.matches ? BAR : seen() ? 3 : 1;
     const engine = code();
     engine.hold();
-    const jobs = [document.fonts.load("400 40px 'Martian Mono'"), document.fonts.load("400 16px 'Host Grotesk'"), engine.ready(), document.fonts.ready].map((job) => Promise.resolve(job).catch(() => {}));
+    const jobs = [document.fonts.load("400 40px 'Martian Mono'"), document.fonts.load("400 40px 'Special Elite'"), document.fonts.load("400 16px 'Host Grotesk'"), engine.ready(), document.fonts.ready].map((job) => Promise.resolve(job).catch(() => {}));
     jobs.forEach((job) => job.then(() => ready++));
     Promise.race([Promise.all(jobs), wait(9000)]).then(() => (all = true));
     const finish = async () => {

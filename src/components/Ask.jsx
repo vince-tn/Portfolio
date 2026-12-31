@@ -27,7 +27,7 @@ async function answer(message, history, settings, shape, at) {
       history,
       page: { at, background, colour, art, size, text, spacing, sides, order, hidden, shape: shape.type === 'path' ? 'a drawing' : shape.type === 'logo' ? 'logo' : shape.value }
     }),
-    signal: AbortSignal.timeout(25000)
+    signal: AbortSignal.timeout?.(30000)
   });
   if (!response.ok) throw Object.assign(new Error('ask'), { status: response.status });
   if (!response.headers.get('content-type')?.includes('json')) throw Object.assign(new Error('ask'), { status: 503 });

@@ -1,0 +1,65 @@
+import { tools, web } from './skills.js';
+
+const him = '(paul|paul alcantara|he|him|his|pauls|you|your|vincent)';
+const ask = '((what|whats|what is|what are|which|who|whos|who is|tell me|tell me about|list|name|show me|do you know|can you tell me)( some| all)?( of)? )?';
+
+const projects = [
+  ['(covau )?my account|(covau |the )?customer portal', 'My Account is CovaU’s customer portal, built by Paul. Customers see invoices, pay bills and check their usage there. It uses WordPress and Next.js.'],
+  ['covau( website| site| energy)?', 'CovaU Energy is an Australian electricity and gas retailer. Paul works there as a webmaster, built its customer portal and manages its main website.'],
+  ['nais( corp)?', 'NAIS Corp is an outsourcing company in Ortigas, Pasig. Paul works there on site as a webmaster, in one role that also covers CovaU Energy in Sydney.'],
+  ['sydenham( laboratories| labs?)?', 'Sydenham Laboratories is a Philippine pharmaceutical manufacturer. Paul was an IT intern there from August to September 2023 and built internal web tools, including a meeting reservation system.'],
+  ['auxaone|auxa one|auxa', 'AuxaOne is the website of a company that gives Australian businesses a dedicated support team backed by AI. It’s at auxaone.com.au.'],
+  ['(universal )?help ?desk', 'Universal Helpdesk is a team project from 2026. You describe a problem, and it tags the ticket, picks the team and drafts an answer with a local AI model. It runs on CodeIgniter, PHP, MySQL, n8n and Docker.'],
+  ['mk ?4( auto ?care)?|car ?wash( app| system)?', 'MK4 Auto Care is a team project from 2026: point of sale for a car wash. It records every car, splits commission between workers and handles weekly payslips.'],
+  ['dune ?wood( adventures)?', 'DuneWood Adventures is the website of a tour company in Dubai, with desert safaris, city tours and online booking.'],
+  ['(tokyo )?tempura', 'Tokyo Tempura is the franchise website of a Filipino tempura brand with carts in malls.'],
+  ['kimberly( glazing)?', 'Kimberly Glazing is the website of a glass and aluminum company with branches in Manila and Cebu, working since 2009.'],
+  ['random ?deck( ?permutations?)?', 'Random Deck Permutation lets you shuffle a deck, save it and see how close it comes to every other saved deck. The idea comes from 52 factorial, the number of ways to order 52 cards. It uses React, Node.js, Express and MongoDB.'],
+  ['keystroke( efficiency)?( test)?', 'Keystroke Efficiency Test has 45 code editing challenges. You change the code to match a target in as few keystrokes as possible. It’s JavaScript with the editor from inside VS Code.'],
+  ['ssi|six ?seven( intelligence)?( corp)?|project ?67', 'SSI is the website of SixSeven Intelligence Corp, an automation, software and consulting company. It’s at project67.ai.'],
+  ['sakai( taksi)?', 'Sakai Taksi is a concept from 2026 for a booking app built around traditional Filipino taxi drivers and commuters.'],
+  ['bee monitoring( system)?|bees?', 'The Bee Monitoring System counts bees going in and out of two hives with infrared sensors on an Arduino, and logs them live in Python. A second project trains machine learning models on those logs.'],
+  ['bee activity( machine learning)?', 'Bee Activity Machine Learning trains XGBoost, Random Forest and a neural network on data from two bee hives and compares them.'],
+  ['(sli )?meeting reservations?( system)?', 'SLI Meeting Reservation is a room booking tool with automatic emails. Paul made it with Google Apps Script during the internship at Sydenham Laboratories.'],
+  ['element search( utility)?|periodic table', 'Element Search Utility is a searchable periodic table in Python from 2022, and the oldest project here.'],
+  ['black ?hole', 'It’s a tilted disc of code characters around a dark centre, and the light around it bends as it would near a real black hole. Move the pointer over it and the disc bends too. The code is in src/lib/gravity.js and src/lib/shaders.js.'],
+  ['(red )?(leather )?(arm ?)?chairs?|tv|television|sofas?|(chairs?|sofas?) and (the )?(tv|television)|(tv|television) and (the )?(chairs?|sofas?)', 'The armchairs and the old television come from the scene in The Matrix where Morpheus shows Neo the Construct. Click the television to enter the white room and read more about Paul.'],
+  ['white room|construct', 'The white room is the empty Construct from The Matrix. Paul’s jobs and studies stand there on black slabs, like the monoliths of 2001. It’s behind the television under About.'],
+  ['(space ?)?(station|ship)|satellite', 'It’s a slowly turning 3D space station, in the spirit of 2001: A Space Odyssey and Cowboy Bebop. The code is in src/lib/satellite.js.'],
+  ['monitors?|(old )?screens?', 'The monitors under Work are a control room for Paul’s projects. Click a small one to see it on the large screen. The code is in src/components/Work.jsx.'],
+  ['logo', 'It’s Paul’s logo, a half moon and a blade that he sees as an astronaut or a rocket. Here it’s made of small code characters.']
+].map(([words, reply]) => [new RegExp(`^(${words})$`), reply]);
+
+const topics = [
+  [`(where (does|do|is|did) ${him} (work|working|employed)( at| for)?( now| right now| currently| today)?( and what does he do( there)?)?|who does ${him} work (for|with)( now)?|what (does|do) ${him} do( for (a )?(living|work))?( at (work|nais|covau|nais corp|covau energy))?|(what( is|s)|whats) ${him} (current |present )?(job|work|role|position|occupation|profession|title)( title| now)?|(is|does) ${him} (employed|have a job|working)( now)?|${him} (current )?(job|work|role|employer|company))`, 'Paul is a webmaster for NAIS Corp and CovaU Energy, in one role that started in October 2025. He’s on site at NAIS Corp in Pasig and remote for CovaU in Sydney. He builds web apps and looks after websites and the Linux servers behind them.'],
+  [`(${ask}${him} ((work|job|professional|past|previous) )?(experiences?|career|history|jobs|background|internships?)|(what|which) experience (does|do) ${him} have|where (has|have|did) ${him} (worked|work)( before)?|how long (has|have) ${him} (been )?(worked|working|coding|programming|a developer|developing|a web developer)|(work |job )?(experience|history)|how (much|many years( of)?) experience (does|do) ${him} have)`, 'Paul has built web apps since December 2022, first on personal and freelance projects. He was an IT intern at Sydenham Laboratories in 2023, and became the webmaster of NAIS Corp and CovaU Energy in October 2025.'],
+  [`(where (did|does|do) ${him} (study|go to (school|college|university)|graduate( from)?)|what (did|does|do) ${him} (study|graduate|major in|take up)( in (college|university))?|${ask}${him} (education|degree|course|school|university|college|major|educational background)|(what|which) (school|university|college|course|degree) (did|does|do) ${him} (go to|attend|take|have|finish|graduate from|study)( at)?|(did|has) ${him} (graduate|graduated|finish college)|education)`, 'Paul studied Computer Engineering at Cavite State University from 2020 to 2024. He was a Dean’s Lister and a CarSiGMA scholar.'],
+  [`(${ask}${him} (main |best |top |technical )?(skills?|skill ?set|(tech )?stack|technologies|programming languages|tools|frameworks|strengths)|(what|which) (skills|technologies|programming languages|languages|tools|frameworks|(tech )?stack) (does|do|can) ${him} (have|know|use|work with)|what (can|does|is) ${him} (do well|good at|specialize in|know|code in|use)|(tech )?stack|technologies)`, 'Paul works with JavaScript, React, Node.js, PHP and Python, with PostgreSQL, MySQL and MongoDB for data. He also runs Linux and Docker servers and automates work with n8n. The full list is under Skills.'],
+  [`(${ask}${him} (best |top |biggest |main |recent |latest |featured )?(projects?|works|apps|websites|portfolio)( so far)?|(what|which)( kind of| type of| sort of)?( projects?| websites?| sites?| apps?| things?| stuff)? (has|have|did|does|do) ${him} (built|build|made|make|created|create|worked on|work on|developed|develop|done)( so far| before)?|what else (has|did) ${him} (built|build|made|make))`, 'Paul built CovaU’s customer portal, a helpdesk that sorts tickets with AI, a car wash point of sale and several business websites. Random Deck Permutation and Keystroke Efficiency Test are his own projects. All of them are under Work.'],
+  [`(how (can|do|could|should) (i|we) (contact|reach|email|message|hire|call|talk to|get in touch with|work with) ${him}|${ask}${him} (email|e mail|contact|contacts|contact details|contact info|contact information|phone|phone number|number|linkedin|github|reddit|socials?|social media)( address)?|where can (i|we) (contact|reach|find|message|email) ${him}|(does|do) ${him} have (a )?(linkedin|github|reddit|email))`, 'The message form under Contact goes straight to Paul. His email, phone number, GitHub, LinkedIn and Reddit are there too.'],
+  [`(where (is|does|do|are) ${him} (from|live|living|based|located|come from)( in)?|what country is ${him} (from|in)|${ask}${him} (nationality|location|country|hometown)|is ${him} (a )?(filipino|pinoy|from the philippines))`, 'Paul is from the Philippines. He works on site in Pasig, and remotely for a company in Sydney.'],
+  [`((what|which|who)( is| are|s)? ${him} (favou?rite|fav|top) (songs?|music|bands?|artists?|musicians?|singers?|genres?)( of music)?|(what|which)( kind of| type of| sort of)? (music|bands?|songs?|artists?|genres?)( of music)? (does|do|is) ${him} (like|love|listen to|into|enjoy|prefer)|what (does|do) ${him} listen to|${him} (music|playlists?|spotify|music taste|taste in music)|(does|do) ${him} (like|listen to) music)`, 'Paul’s favourite song is When the Sun Hits by Slowdive. He likes shoegaze, and bands such as Radiohead, Slowdive and my bloody valentine.'],
+  [`((what|which)( is| are|s)? ${him} (favou?rite|fav|top|best) (films?|movies?|cinema|directors?)|(what|which)( kind of| type of| sort of)? (films?|movies?) (does|do) ${him} (like|love|watch|enjoy|recommend)|${him} (films?|movies?|letterboxd|film taste|movie taste|taste in (films?|movies?))|(does|do) ${him} (like|watch) (films?|movies?))`, 'Paul gave five stars to films such as The Matrix, 2001: A Space Odyssey, Eternal Sunshine of the Spotless Mind, Before Sunrise and Oldboy. He has logged 316 films on Letterboxd.'],
+  [`((what|which)( is| are|s)? ${him} (favou?rite|fav|top|best) animes?|(what|which)( kind of| type of| sort of)? animes? (does|do) ${him} (like|love|watch|enjoy|recommend)|${him} (animes?|myanimelist|anime list|anime taste)|(does|do) ${him} (like|watch) anime|is ${him} (a |an )?(weeb|otaku|anime fan))`, 'Paul has finished 181 anime. He gave a perfect ten to Fullmetal Alchemist: Brotherhood, Steins;Gate, Code Geass, Bakemonogatari and Vinland Saga season 2, among others.'],
+  [`((what|which)( is| are|s)? ${him} (favou?rite|fav|top|best) (books?|novels?|authors?)|(what|which)( kind of| type of| sort of)? (books?|novels?) (does|do|has|did) ${him} (like|love|read|enjoy|recommend)|${him} (books?|goodreads|reading list)|(does|do) ${him} (like|read) (to read|reading|books?))`, 'Paul has read nine books on Goodreads. He rated Pride and Prejudice and both parts of Bakemonogatari highest, with four stars each.'],
+  [`(${ask}${him} (hobbies|hobby|interests?|likes)|what (does|do|is) ${him} (like|love|enjoy|interested in|into|like to do|do for fun|do in (his|your) (free|spare) time)( for fun)?|(does|do) ${him} have (any )?hobbies)`, 'Paul watches a lot of films and anime and listens to shoegaze. The Matrix and 2001: A Space Odyssey are among his favourites, and this page borrows from both.']
+].map(([words, reply]) => [new RegExp(`^${words}$`), reply]);
+
+const skills = [...web, ...tools].flatMap(([group, items]) => items.map((name) => [name.toLowerCase().replace(/[^a-z0-9 ]/g, ''), name, group]));
+
+export function known(message) {
+  const said = message
+    .toLowerCase()
+    .replace(/['’`]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/^ ?((hey|hi|hello|ok|okay|so|and|hal|9000|please|um) )+/, '')
+    .replace(/( (please|pls|hal|exactly|then|by the way|btw))+ ?$/, '')
+    .trim();
+  const topic = topics.find(([words]) => words.test(said));
+  if (topic) return topic[1];
+  const skill = said.match(/^(?:does|do|can|has|is) (?:paul|he|you) (?:know how to use |know how to code in |know |use |used |code in |work with |worked with |good (?:at|with) |do |have experience (?:with|in) |familiar with )(.+)$/)?.[1];
+  const has = skill && skills.find(([plain]) => plain === skill.replace(/ js$/, 'js'));
+  if (has) return `Yes, ${has[1]} is one of Paul’s skills. It’s listed under Skills, in the ${has[2]} group.`;
+  const about = said.match(/^(?:what(?:s| is| are| was| does)?|whos|who is|tell me(?: more)? about|about|describe|explain|more about|why is there|why are there|why (?:the|is it an?))(?: (?:the|a|an|this|that|his|pauls|your|those|these))? (.+?)(?: (?:project|website|site|app|system|thing|about|do|for|on (?:this|the) (?:site|page|website)|here))*$/)?.[1];
+  return (about && projects.find(([words]) => words.test(about))?.[1]) || null;
+}

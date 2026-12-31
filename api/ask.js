@@ -2,10 +2,15 @@ import { featured, others } from '../src/data/projects.js';
 import { article } from '../src/data/article.js';
 import { tools, web } from '../src/data/skills.js';
 import { choices, clean, places, sections } from '../src/data/controls.js';
+import { known } from '../src/data/replies.js';
 import { shapes } from '../src/data/shapes.js';
 
 const names = Object.keys(shapes);
 const visits = new Map();
+const main = process.env.OPENROUTER_MODEL || 'anthropic/claude-haiku-5.5';
+const free = ['z-ai/glm-5.3:free', 'recursive/flint-v1.1:free', 'google/gemma-4-31b-it:free'];
+const strict = [main, free[0]];
+let empty = 0;
 
 const facts = [
   article,
@@ -75,6 +80,8 @@ const format = {
   }
 };
 
+const shape = `Answer with one JSON object and nothing else, always with all three keys: {"reply": "the words the visitor reads", "failed": false, "actions": [{"do": "colour", "value": "red"}]}. "actions" is [] when nothing changes.`;
+
 const send = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
 function busy(who) {
@@ -94,6 +101,27 @@ function describe(page) {
   if (names.includes(page.shape) || page.shape === 'logo') parts.push(`shape ${page.shape}`);
   if (places.includes(page.at)) parts.push(`the visitor is looking at ${page.at}`);
   return `The page right now: ${parts.join(', ')}.`;
+}
+
+async function think(key, model, messages, time) {
+  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      messages: strict.includes(model) ? messages : [...messages.slice(0, -1), { role: 'system', content: shape }, messages.at(-1)],
+      response_format: strict.includes(model) ? format : { type: 'json_object' },
+      reasoning: { effort: strict.includes(model) ? 'low' : 'minimal', exclude: true },
+      provider: { require_parameters: true, data_collection: 'deny' },
+      max_tokens: 1800
+    }),
+    signal: AbortSignal.timeout(time)
+  });
+  if (!response.ok) throw Object.assign(new Error(`${response.status} ${(await response.text()).slice(0, 300)}`), { status: response.status });
+  const { choices: answers } = await response.json();
+  const { reply, failed, actions } = JSON.parse(answers[0].message.content.replace(/^\s*```(json)?|```\s*$/g, ''));
+  if (typeof reply !== 'string' || (!reply.trim() && !actions?.length)) throw new Error('No reply');
+  return { reply: reply.trim().slice(0, 800), failed: failed === true, actions: clean(actions, names) };
 }
 
 export const maxDuration = 30;
@@ -121,34 +149,30 @@ export async function POST(request) {
     .filter((turn) => ['user', 'assistant'].includes(turn?.role) && typeof turn.text === 'string' && turn.text)
     .map(({ role, text }) => ({ role, content: text.slice(0, 500) }));
 
-  try {
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL || 'anthropic/claude-haiku-5.5',
-        messages: [
-          { role: 'system', content: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }, { type: 'text', text: describe(body.page) }] },
-          ...earlier,
-          { role: 'user', content: message }
-        ],
-        response_format: format,
-        reasoning: { effort: 'low', exclude: true },
-        provider: { require_parameters: true, data_collection: 'deny' },
-        max_tokens: 1800
-      }),
-      signal: AbortSignal.timeout(20000)
-    });
-    if (!response.ok) {
-      console.error('OpenRouter', response.status, (await response.text()).slice(0, 300));
-      return send(response.status === 429 ? 429 : 502, { error: 'model' });
+  const messages = [
+    { role: 'system', content: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }, { type: 'text', text: describe(body.page) }] },
+    ...earlier,
+    { role: 'user', content: message }
+  ];
+  const until = Date.now() + 26000;
+  if (Date.now() > empty) {
+    try {
+      return send(200, await think(key, main, messages, 14000));
+    } catch (error) {
+      if (error.status === 402) empty = Date.now() + 300000;
+      console.error(main, error.message);
     }
-    const { choices: answers } = await response.json();
-    const { reply, failed, actions } = JSON.parse(answers[0].message.content);
-    if (typeof reply !== 'string') throw new Error('No reply');
-    return send(200, { reply: reply.trim().slice(0, 800), failed: failed === true, actions: clean(actions, names) });
-  } catch (error) {
-    console.error(error);
-    return send(502, { error: 'model' });
   }
+  const reply = known(message);
+  if (reply) return send(200, { reply, failed: false, actions: [] });
+  for (const model of free) {
+    const left = until - Date.now();
+    if (left < 3000) break;
+    try {
+      return send(200, await think(key, model, messages, left));
+    } catch (error) {
+      console.error(model, error.message);
+    }
+  }
+  return send(502, { error: 'model' });
 }

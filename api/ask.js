@@ -9,7 +9,10 @@ const names = Object.keys(shapes);
 const visits = new Map();
 const main = process.env.OPENROUTER_MODEL || 'anthropic/claude-haiku-5.5';
 const free = ['z-ai/glm-5.3:free', 'recursive/flint-v1.1:free', 'google/gemma-4-31b-it:free'];
-const strict = [main, free[0]];
+const spare = ['meta/muse-ember', 'google/gemini-2.5-flash-lite', 'openai/gpt-5.4-nano'];
+const strict = [main, ...spare, free[0]];
+const router = { url: 'https://openrouter.ai/api/v1/chat/completions', rules: { provider: { require_parameters: true, data_collection: 'deny' } } };
+const gateway = { url: 'https://ai-gateway.vercel.sh/v1/chat/completions', rules: { providerOptions: { gateway: { disallowPromptTraining: true } } } };
 let empty = 0;
 
 const facts = [
@@ -103,8 +106,8 @@ function describe(page) {
   return `The page right now: ${parts.join(', ')}.`;
 }
 
-async function think(key, model, messages, time) {
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+async function think({ url, rules }, key, model, messages, time) {
+  const response = await fetch(url, {
     method: 'POST',
     headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -112,8 +115,8 @@ async function think(key, model, messages, time) {
       messages: strict.includes(model) ? messages : [...messages.slice(0, -1), { role: 'system', content: shape }, messages.at(-1)],
       response_format: strict.includes(model) ? format : { type: 'json_object' },
       reasoning: { effort: strict.includes(model) ? 'low' : 'minimal', exclude: true },
-      provider: { require_parameters: true, data_collection: 'deny' },
-      max_tokens: 1800
+      max_tokens: 1800,
+      ...rules
     }),
     signal: AbortSignal.timeout(time)
   });
@@ -157,7 +160,7 @@ export async function POST(request) {
   const until = Date.now() + 26000;
   if (Date.now() > empty) {
     try {
-      return send(200, await think(key, main, messages, 14000));
+      return send(200, await think(router, key, main, messages, 14000));
     } catch (error) {
       if (error.status === 402) empty = Date.now() + 300000;
       console.error(main, error.message);
@@ -165,11 +168,13 @@ export async function POST(request) {
   }
   const reply = known(message);
   if (reply) return send(200, { reply, failed: false, actions: [] });
-  for (const model of free) {
+  const pass = request.headers.get('x-vercel-oidc-token');
+  const next = [...(pass ? spare.map((model) => [gateway, pass, model, 7000]) : []), ...free.map((model) => [router, key, model, 26000])];
+  for (const [service, secret, model, most] of next) {
     const left = until - Date.now();
     if (left < 3000) break;
     try {
-      return send(200, await think(key, model, messages, left));
+      return send(200, await think(service, secret, model, messages, Math.min(left, most)));
     } catch (error) {
       console.error(model, error.message);
     }

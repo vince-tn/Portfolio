@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import Screen from './Screen';
 import { Stack } from './Icon';
 import { tools, web } from '../data/skills';
+import { tall } from '../lib/tall';
 import useCode from '../lib/useCode';
 import './Skills.css';
 
@@ -9,15 +10,15 @@ function Skills({ id, diving }) {
   const stage = useRef(null);
   const hold = useRef(null);
   const list = useRef(null);
-  const rows = useRef({ line: 0, all: [] });
+  const rows = useRef({ line: 0, tall: 0, all: [] });
   const fall = useCallback((deep) => {
     const shown = Math.max(0, 1 - deep / 0.13);
     list.current.style.opacity = shown;
     list.current.style.visibility = shown ? '' : 'hidden';
   }, []);
   const paint = useCallback(() => {
-    const { line, all } = rows.current;
-    const floor = scrollY + innerHeight - line;
+    const { line, tall: high, all } = rows.current;
+    const floor = scrollY + high - line;
     for (const row of all) {
       const k = line ? Math.min(1, Math.max(0, (floor - row.top) / row.height)) : 1;
       const seen = Math.round(k * k * 25) / 25;
@@ -30,6 +31,7 @@ function Skills({ id, diving }) {
     const from = hold.current.getBoundingClientRect().top;
     const top = hold.current.parentElement.getBoundingClientRect().top + scrollY;
     rows.current.line = line;
+    rows.current.tall = tall();
     rows.current.all = [...list.current.children].map((el, i) => {
       const box = el.getBoundingClientRect();
       return { el, top: top + box.top - from, height: box.height, seen: rows.current.all[i]?.seen };

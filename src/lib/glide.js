@@ -26,6 +26,11 @@ export default function glide(ids) {
   let arrived = 0;
   let touched = -Infinity;
   let before = scrollY;
+  let held = false;
+  let grip = 0;
+  let flung = false;
+  let frozen = 0;
+  let quiet = 0;
 
   const measure = () => {
     rests = stops(ids());
@@ -55,7 +60,7 @@ export default function glide(ids) {
   const settle = (here) => {
     const past = way > 0 ? Math.max(y, want) - here.low : here.high - Math.min(y, want);
     const least = notched ? 24 : Math.max(36, innerHeight * 0.045);
-    const enough = past > innerHeight * 0.13 || urge > least;
+    const enough = past > innerHeight * (coarse.matches ? 0.05 : 0.13) || urge > least;
     want = way > 0 === enough ? here.high : here.low;
   };
 
@@ -74,7 +79,7 @@ export default function glide(ids) {
       const past = way > 0 ? y - between.low : between.high - y;
       if (at - felt > (notched ? 260 : 130) || past > innerHeight * 0.3) settle(between);
     }
-    const most = between.rest ? innerHeight * 2.6 : between.pace;
+    const most = between.rest ? innerHeight * 2.6 : between.pace * (coarse.matches ? 2.2 : 1);
     const left = Math.abs(want - y);
     const goal = Math.sign(want - y) * Math.min(most, left * (between.rest ? 11 : 16), between.rest ? most : Math.sqrt(3.4 * most * left));
     const jolt = between.rest ? Infinity : (most / (goal * speed < 0 ? 0.1 : 0.3)) * time;
@@ -127,7 +132,6 @@ export default function glide(ids) {
     if (marks.length < 2) return false;
     const rate = (i) => (marks[i + 1].y - marks[i].y) / (marks[i + 1].at - marks[i].at);
     marks.forEach((mark, i) => (mark.speed = i && marks[i + 1] ? Math.sign(goal - from) * Math.min(Math.abs(rate(i - 1)), Math.abs(rate(i))) * 0.5 : 0));
-    document.documentElement.classList.remove('has-stops');
     touring = true;
     let time = 0;
     let i = 0;
@@ -149,7 +153,6 @@ export default function glide(ids) {
         return;
       }
       stop();
-      if (coarse.matches) document.documentElement.classList.add('has-stops');
       done?.();
     };
     frame = requestAnimationFrame(fly);
@@ -186,7 +189,6 @@ export default function glide(ids) {
       e.preventDefault();
       return;
     }
-    if (coarse.matches) document.documentElement.classList.remove('has-stops');
     if (touring) stop();
     if (!frame) measure();
     sync();
@@ -253,7 +255,8 @@ export default function glide(ids) {
   };
 
   const onEnd = () => {
-    if (frame || coarse.matches || plain() || performance.now() - touched > 4000) return;
+    if (coarse.matches) return rest();
+    if (frame || plain() || performance.now() - touched > 4000) return;
     measure();
     sync();
     const here = place(y);
@@ -263,8 +266,17 @@ export default function glide(ids) {
   };
 
   const onScroll = () => {
+    if (frozen) {
+      before = scrollY;
+      return;
+    }
+    const was = before;
     if (!frame && scrollY !== before) way = Math.sign(scrollY - before);
     before = scrollY;
+    if (!coarse.matches || frame) return;
+    if (flung) land(was);
+    clearTimeout(quiet);
+    quiet = setTimeout(rest, 160);
   };
 
   const onPress = () => {
@@ -272,16 +284,72 @@ export default function glide(ids) {
     stop();
   };
 
-  const onTouch = () => {
-    document.documentElement.classList.add('has-stops');
+  const rest = () => {
+    clearTimeout(quiet);
+    if (held || frame || frozen) return;
+    flung = false;
+    if (plain() || document.querySelector('.room.is-open')) return;
+    measure();
+    sync();
+    const here = place(y);
+    if (rests[here.i]?.id !== 'about') return;
+    if (here.rest) {
+      const { from, to } = rests[here.i];
+      if (way > 0 ? y < to : y > from) scrollTo({ top: way > 0 ? to : from, behavior: 'instant' });
+      return;
+    }
+    settle(here);
+    run();
+  };
+
+  const thaw = () => {
+    cancelAnimationFrame(frozen);
+    frozen = 0;
+    document.documentElement.style.overflow = '';
+  };
+
+  const freeze = (top) => {
+    let left = 9;
+    const pin = () => {
+      if (Math.abs(scrollY - top) > 0.5) scrollTo({ top, behavior: 'instant' });
+      if (left--) frozen = requestAnimationFrame(pin);
+      else {
+        thaw();
+        rest();
+      }
+    };
+    document.documentElement.style.overflow = 'hidden';
+    pin();
+  };
+
+  const land = (was) => {
+    const room = rests.find(({ id }) => id === 'about');
+    if (!room || room.to - room.from < 8) return;
+    const down = way > 0 && grip < room.from - 10 && was < room.to && scrollY >= room.from && scrollY < room.to + innerWidth * 0.6;
+    const up = way < 0 && grip > room.to + 10 && was > room.from && scrollY <= room.to && scrollY > room.from - innerWidth * 0.6;
+    if (!down && !up) return;
+    flung = false;
+    before = down ? room.from : room.to;
+    freeze(before);
+  };
+
+  const onTouch = ({ touches }) => {
+    const holding = touches.length > 0;
+    if (holding && !held) grip = scrollY;
+    flung = !holding && Math.abs(scrollY - grip) > 10;
+    held = holding;
+    if (frozen) thaw();
     onPress();
+    if (flung) measure();
+    clearTimeout(quiet);
+    if (!held) quiet = setTimeout(rest, 160);
   };
 
   addEventListener('wheel', onWheel, { passive: false });
   addEventListener('keydown', onKey);
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('scrollend', onEnd);
-  addEventListener('touchstart', onTouch, { passive: true });
+  for (const kind of ['touchstart', 'touchend', 'touchcancel']) addEventListener(kind, onTouch, { passive: true });
   addEventListener('pointerdown', onPress, { passive: true });
   return {
     stop,
@@ -292,7 +360,9 @@ export default function glide(ids) {
       removeEventListener('keydown', onKey);
       removeEventListener('scroll', onScroll);
       removeEventListener('scrollend', onEnd);
-      removeEventListener('touchstart', onTouch);
+      clearTimeout(quiet);
+      thaw();
+      for (const kind of ['touchstart', 'touchend', 'touchcancel']) removeEventListener(kind, onTouch);
       removeEventListener('pointerdown', onPress);
     }
   };

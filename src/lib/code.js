@@ -8,6 +8,7 @@ import { gather, single } from './shaper';
 import { random, sky } from './sky';
 import { GLYPHS, css, pick, stamping } from './stamp';
 import { pose } from './station';
+import { tall as steady } from './tall';
 
 const SPAN = 1.5;
 const BOOT = 2.1;
@@ -373,7 +374,7 @@ function start() {
 
   const measure = () => {
     const y = scrollY;
-    const tall = innerHeight;
+    const tall = steady();
     order = [...scenes.values()].filter((scene) => scene.section());
     for (const scene of order) {
       const spec = scene.spec();

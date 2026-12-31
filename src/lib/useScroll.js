@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import glide from './glide';
 import { landing } from './landing';
-import { mark, stops } from './stops';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const asked = () => decodeURIComponent(location.hash.slice(1));
@@ -44,7 +43,6 @@ export default function useScroll(ids, ready) {
     const measure = () => {
       tops = latest.current.ids.map((name) => [name, landing(name)]);
       end = document.documentElement.scrollHeight;
-      mark(stops(latest.current.ids));
     };
     const look = () => {
       if (aim.current && Math.abs(aim.current.top - scrollY) > 2) return;
@@ -90,11 +88,9 @@ export default function useScroll(ids, ready) {
   useEffect(() => {
     if (!ready) return;
     ride.current = glide(() => latest.current.ids);
-    document.documentElement.classList.add('has-stops');
     return () => {
       ride.current.end();
       ride.current = null;
-      document.documentElement.classList.remove('has-stops');
     };
   }, [ready]);
 

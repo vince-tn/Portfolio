@@ -134,30 +134,14 @@ body {
   outline: none;
 }
 
-.stops {
+.ruler {
   position: absolute;
   top: 0;
-  left: 0;
-  width: 1px;
-  height: 1px;
+  width: 0;
+  height: 100vh;
+  height: 100svh;
+  visibility: hidden;
   pointer-events: none;
-}
-
-.stops i {
-  position: absolute;
-  left: 0;
-  width: 1px;
-}
-
-@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
-  .has-stops {
-    scroll-snap-type: y mandatory;
-  }
-
-  .stops i {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-  }
 }
 
 .deck > * + * {

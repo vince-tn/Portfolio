@@ -14,8 +14,13 @@
 }
 
 @media (pointer: coarse) {
+  .reel.is-wide {
+    --rest: 20svh;
+    --pan: 100vw;
+  }
+
   .is-diving + .reel {
-    --lead: 25svh;
+    --lead: 45svh;
   }
 }
 
@@ -110,7 +115,7 @@
   }
 
   .reel .screen + .screen {
-    margin-top: 40svh;
+    margin-top: 0;
   }
 
   .mark-work {

@@ -2,6 +2,17 @@ import { codes, papers } from './colours.js';
 
 export const sorry = 'I’m sorry, Dave. I’m afraid I can’t do that.';
 
+const opening = /^((hey|hi|hello|ok|okay|so|and|but|well|um|please|hal|9000)\b[\s,.!]*)+/;
+const question = /^(who|what|when|where|why|how|which|whose|whats|whos|wheres|hows|is|isnt|are|arent|was|wasnt|were|does|doesnt|did|didnt|has|hasnt|had|should|am|sino|ano|anong|saan|kailan|bakit|paano|ilan|ilang|magkano|may|meron)\b/;
+const asked = /^((do|have|can|could|will|would) (?!you\b)(i|we|they|he|she|it|paul|people|anyone|someone|visitors)\b|(do|have) you\b|((can|could|will|would) you )?(please )?(tell me|explain|describe|let me know|do you know)\b(?! (a|another) (joke|story|poem|riddle)))/;
+const topic = /^(paul|pauls|he|hes|his|him|the|any|about|more about|i wonder|i was wondering|im curious)\b/;
+
+export function asks(message) {
+  const plain = message.toLowerCase().replace(/['’]/g, '').trim();
+  const said = plain.replace(opening, '') || plain;
+  return question.test(said) || asked.test(said) || topic.test(said) || (/\?\s*$/.test(said) && !/^(can|could|will|would) you\b/.test(said));
+}
+
 export const sections = ['skills', 'about', 'work', 'contact'];
 
 export const defaults = {

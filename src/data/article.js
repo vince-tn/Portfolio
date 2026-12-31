@@ -109,7 +109,7 @@ paulalcantara.site is one long page about Paul. HAL 9000 is its computer: the re
 - The order of the sections, src/data/controls.js: export const sections = ['skills', 'about', 'work', 'contact'];
 
 ## References and hidden things
-- The red eye beside the prompt is HAL 9000, the ship's computer in 2001. HAL refuses an order with "I'm sorry, Dave. I'm afraid I can't do that.", which this page says when it can't help. Asking it to open the pod bay doors gets the same line, as in the film.
+- The red eye beside the prompt is HAL 9000, the ship's computer in 2001. HAL refuses an order with "I'm sorry, Dave. I'm afraid I can't do that.", which this page says when a visitor tells it to do something it can't or won't do. Questions it can't answer get a plain reply instead. Asking it to open the pod bay doors gets the same line, as in the film.
 - "Wake up, Neo", "The Matrix has you" and "Follow the white rabbit" are the messages on Neo's screen at the start of The Matrix. Here the first two fly to About. The rabbit is drawn in code and falls into the black hole, like the rabbit hole in Alice in Wonderland.
 - Typing "red pill" or "blue pill" is the choice Morpheus gives Neo: blue ends the story, red shows how deep the rabbit hole goes.
 - Typing "Paul" draws Paul's portrait in code. "Take me to Contact" is a slow trip past everything.

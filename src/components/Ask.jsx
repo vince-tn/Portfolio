@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Typed from './Typed';
-import { clean, sorry } from '../data/controls';
+import { asks, clean, sorry } from '../data/controls';
 import { code } from '../lib/code';
 import './Ask.css';
 
@@ -10,7 +10,7 @@ const NAME = 'Paul Alcantara';
 const HINT = 'Ask or type a change';
 const lines = ['Wake up, Neo', ['Type “bright mode” here', 'Type “bright mode”'], 'Ask what Paul built', ['Type “change website layout”', 'Type “change layout”'], ['Follow the white rabbit', 'The white rabbit'], 'Type “Paul”', 'Take Me to Contact', 'Type “draw a rocket”', 'Ask “who are you?”', 'Type “make it gold”', 'Type “write hello”', 'Type “bigger text”', 'Type “show his work”'];
 const silent = { said: '', reply: '', written: false };
-const refuse = (reason) => `${sorry}\n${reason}`;
+const refuse = (reason, message) => (asks(message) ? reason : `${sorry}\n${reason}`.trim());
 const problems = {
   429: 'That’s a lot of messages. Wait a minute, then try again.',
   off: 'I can’t answer questions right now. You can still type a shape or a change, or ask Paul under Contact.',
@@ -160,14 +160,14 @@ export default function Ask({ open, docked, settings, shape, at, act }) {
       code().stir(true);
       try {
         const result = await answer(message, history.current, settings, shape, at);
-        finish(message, { reply: result.failed ? refuse(result.reply) : String(result.reply || ''), actions: clean(result.actions, names) }, { written: true });
+        finish(message, { reply: result.failed ? refuse(result.reply, message) : String(result.reply || ''), actions: clean(result.actions, names) }, { written: true });
       } catch (error) {
         const other = error.status === 429 ? null : guess(message);
         if (other) finish(message, other, { remember: false });
-        else setTalk({ said: message, reply: refuse(error.status === 429 ? problems[429] : error.status ? problems.off : problems.lost), written: false });
+        else setTalk({ said: message, reply: refuse(error.status === 429 ? problems[429] : error.status ? problems.off : problems.lost, message), written: false });
       }
     } catch {
-      setTalk({ said: message, reply: refuse(problems.lost), written: false });
+      setTalk({ said: message, reply: refuse(problems.lost, message), written: false });
     } finally {
       code().stir(false);
       setBusy(false);
